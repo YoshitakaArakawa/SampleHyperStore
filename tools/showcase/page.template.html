@@ -4,7 +4,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=IBM+Plex+Sans+JP:wght@400;500;700&family=Zen+Kaku+Gothic+New:wght@700;900&display=swap">
 <style>
 /* Single light theme (white background in every viewer theme). One page, two languages: every text comes from L.ja / L.en and the page re-renders on switch.
-   Layout: hero → join diagrams (3 tables vs 12 tables) → business rules (Business Preferences) → then
+   Layout: hero → join diagrams (3 tables vs 24 tables) → business rules (Business Preferences) → then
    type A (one case: business dashboard → question → five drill-down steps → answer), type B (two cases: who asks → agent reads data source and Knowledge → answer without Knowledge vs with Knowledge, which may ask back first),
    catalog (two tables of further questions).
    Every number in the case texts is a {path:format} placeholder filled from D.S (numbers.json), never typed in. */
@@ -12,6 +12,7 @@
   --bg: #ffffff; --surface: #f4f6f5; --ink: #141b19; --muted: #56635f; --line: #d9e0dd; --grid: #e8ecea;
   --accent: #1f7a5c; --accent-soft: #e4f2ec; --hot: #c8501f; --hot-soft: #fbeae1; --know: #6b4fb8; --know-soft: #efeafa; --data-soft: #e6eefa; --dim: #b3bcb9; --bar: #5a6662; --edge: #9aa6a2;
   --d-prod: #2e8a63; --d-web: #2f6fc0; --d-order: #7552c2; --d-ship: #d27a1c; --d-bill: #c23d4b; --d-ret: #a98515;
+  --d-cust: #c0468e; --d-mkt: #13899c; --d-sup: #8a5a3c; --d-inv: #7a8c1a; --d-proc: #4a5d7e;
   --f-display: "Zen Kaku Gothic New", "Hiragino Sans", "Yu Gothic", sans-serif;
   --f-body: "IBM Plex Sans JP", "Hiragino Sans", "Yu Gothic", sans-serif;
   --f-num: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
@@ -440,22 +441,28 @@ function fill(s, id, plain) {
 const TC = {
   web_sessions: "--d-web", web_searches: "--d-web", products: "--d-prod", orders: "--d-order", order_lines: "--d-order",
   shipments: "--d-ship", shipment_lines: "--d-ship", invoices: "--d-bill", invoice_lines: "--d-bill", credit_memos: "--d-bill",
-  returns: "--d-ret", refunds: "--d-ret",
+  returns: "--d-ret", refunds: "--d-ret", sales_targets: "--d-bill", customers: "--d-cust",
+  campaigns: "--d-mkt", campaign_daily: "--d-mkt", promotions: "--d-mkt", promotion_products: "--d-mkt",
+  support_tickets: "--d-sup", inventory_daily: "--d-inv", suppliers: "--d-proc", purchase_orders: "--d-proc", purchase_order_lines: "--d-proc", receipts: "--d-proc",
 };
-const DOMC = ["--d-web", "--d-prod", "--d-order", "--d-ship", "--d-bill", "--d-ret"];
-// join edges of the 12 tables: [from, to, key index into L.keys, label dx, label dy]
+const DOMC = ["--d-web", "--d-prod", "--d-order", "--d-ship", "--d-bill", "--d-ret", "--d-cust", "--d-mkt", "--d-sup", "--d-inv", "--d-proc"];
+// join edges of the 24 tables: [from, to, key index into L.keys, label dx, label dy]
 const EDGES = [
-  ["web_searches", "web_sessions", 0], ["web_sessions", "orders", 1], ["orders", "order_lines", 1, 0, -6], ["products", "order_lines", 2],
-  ["orders", "shipments", 1], ["shipments", "shipment_lines", 3, 0, -8], ["order_lines", "shipment_lines", 4, 0, 8], ["shipments", "invoices", 3],
-  ["invoices", "invoice_lines", 5, 0, 65], ["order_lines", "invoice_lines", 4], ["order_lines", "returns", 4],
-  ["returns", "refunds", 6], ["invoice_lines", "credit_memos", 8, 20, -10], ["refunds", "credit_memos", 7, 20, 10],
+  ["web_searches", "web_sessions", 0], ["web_sessions", "orders", 1], ["orders", "order_lines", 1], ["products", "order_lines", 2],
+  ["orders", "shipments", 1], ["shipments", "shipment_lines", 3], ["order_lines", "shipment_lines", 4, 0, -20], ["shipments", "invoices", 3],
+  ["invoices", "invoice_lines", 5], ["order_lines", "invoice_lines", 4, -26, 14], ["order_lines", "returns", 4],
+  ["returns", "refunds", 6], ["invoice_lines", "credit_memos", 8, 0, -20], ["refunds", "credit_memos", 7],
+  ["customers", "orders", 9], ["customers", "web_sessions", 9], ["customers", "support_tickets", 9], ["shipments", "support_tickets", 3],
+  ["campaigns", "campaign_daily", 10], ["campaigns", "web_sessions", 10], ["promotions", "campaigns", 11], ["promotions", "promotion_products", 11],
+  ["products", "promotion_products", 2], ["products", "inventory_daily", 2], ["suppliers", "purchase_orders", 12], ["purchase_orders", "purchase_order_lines", 13],
+  ["products", "purchase_order_lines", 2], ["purchase_order_lines", "receipts", 14], ["sales_targets", "invoices", 15, -30],
 ];
 
 const L = {
   ja: {
     title: "SampleHyperStore の分析体験",
-    h1: ["12 のテーブルをまたいで、", "AI と業務の問いを解く。"],
-    sub: "SampleHyperStore は、架空の小売企業の3年分の取引を、受注・出荷・請求・返品・Webの12のテーブルに分けたデータセット。「遅配でお客さんは離れたか」「売上が部門で合わないのはなぜか」とAIに尋ねると、AIがテーブルをつないで答えを組み立てる。売上も利益も1つのテーブルに入ったSuperstoreでは、こうした問いは立てられない。",
+    h1: ["24 のテーブルをまたいで、", "AI と業務の問いを解く。"],
+    sub: "SampleHyperStore は、架空の小売企業の3年分の業務を、受注・出荷・請求・返品、顧客・広告と販促・問い合わせ・在庫・仕入・売上目標、そしてWebの24のテーブルに分けたデータセット。「遅配でお客さんは離れたか」「売上が部門で合わないのはなぜか」とAIに尋ねると、AIがテーブルをつないで答えを組み立てる。売上も利益も1つのテーブルに入ったSuperstoreでは、こうした問いは立てられない。",
     cta: "GitHub でデータを見る",
     mapsLabel: "テーブルのつながり",
     ssName: "Tableau 定番のサンプル Superstore", tablesUnit: "テーブル", ssStat: "",
@@ -470,19 +477,26 @@ const L = {
     pfNote: "「売上」はどの売上か、「遅れ」はいつからか。データを見ても決まらない言葉の意味や集計のやり方を、文章で書いて AI に渡す。Tableau では、Tableau Knowledge の Business Preferences に登録する。",
     ss: { returns: ["Returns", "返品フラグ"], orders: ["Orders", "売上・利益まで全部"], people: ["People", "地域の担当者"], k1: "Order ID", k2: "Region" },
     tables: { web_sessions: "Web セッション", web_searches: "サイト内検索", products: "商品", orders: "受注", order_lines: "受注明細", shipments: "出荷", shipment_lines: "出荷明細",
-      invoices: "請求書", invoice_lines: "請求明細", credit_memos: "クレジットメモ", returns: "返品", refunds: "返金" },
-    keys: ["セッションID", "注文ID", "商品ID", "出荷ID", "注文明細ID", "請求書ID", "返品ID", "返金ID", "請求明細ID"],
-    doms: ["Web", "商品", "受注", "出荷", "請求", "返品・返金"],
+      invoices: "請求書", invoice_lines: "請求明細", credit_memos: "クレジットメモ", returns: "返品", refunds: "返金",
+      customers: "顧客", campaigns: "キャンペーン", campaign_daily: "キャンペーン日次", promotions: "販促", promotion_products: "販促対象商品", support_tickets: "サポート問い合わせ",
+      inventory_daily: "日次在庫", suppliers: "仕入先", purchase_orders: "発注", purchase_order_lines: "発注明細", receipts: "入荷", sales_targets: "売上目標" },
+    keys: ["セッションID", "注文ID", "商品ID", "出荷ID", "注文明細ID", "請求書ID", "返品ID", "返金ID", "請求明細ID",
+      "顧客ID", "キャンペーンID", "販促ID", "仕入先ID", "発注ID", "発注明細ID", "営業地域ID・チャネル・会計月"],
+    doms: ["Web", "商品", "受注", "出荷", "請求・目標", "返品・返金", "顧客", "広告・販促", "サポート", "在庫", "仕入"],
     prefs: [
       ["使い方", ["分析には整備済みのデータソースを使う", "同じ名前の指標が複数あるので、使った指標とデータソースを答えに書く",
         "部門ごとに違う指標を同じような言葉で呼ぶことがある。名前だけで選ばず、1 つに決まらなければ候補を示して選んでもらう"]],
       ["言葉の意味", ["「売上」だけなら受注の売上。会計期間・純売上・返品・手数料の話なら請求の売上", "経理の質問の「今年」「月次」は、2 月始まりの会計年度と会計月",
         "配達遅れは、約束日より後に届いたもの。配送業者の見込み日は業者の評価にだけ使う", "検索の「結果なし」は該当する商品がないこと。「在庫なし」は、結果はあるが在庫がないこと",
         "「今年」「先月」は、今日ではなくデータの終わり（2025年12月31日）から数える",
-        "「返品率」は部門ごとに 4 つの指標を指す。何を見たいかで選ぶ"]],
+        "「返品率」は部門ごとに 4 つの指標を指す。何を見たいかで選ぶ",
+        "広告媒体が報告するコンバージョン額は売上ではない。広告費あたりの売上は、請求の売上を広告費で割る", "欠品は、ある倉庫のある商品が、日の終わりに在庫 0 だったこと",
+        "仕入先の納品遅れは、仕入先が約束した納期より後に届いたもの。バイヤーの希望日とは比べない"]],
       ["比べ方", ["2025年1月1日に営業地域を再編した。年をまたいで地域を比べるときは、今の区割りで州から引き直した地域を使う。目標対比は計上時の地域で見る"]],
       ["推移を見るときの日付", ["受注は注文日", "商品別の分析も注文日", "出荷は出荷日。完全な注文の率だけ注文日", "請求は請求日（会計月）。返品のクレジットはクレジットメモの日",
-        "返品は申請日。返金は返金日、受け取りは受領日", "Web はセッション開始日。検索の指標は検索日"]],
+        "返品は申請日。返金は返金日、受け取りは受領日", "Web はセッション開始日。検索の指標は検索日",
+        "サポートは問い合わせの作成日（暦月）", "在庫は記録した日。手持ちの在庫数は日をまたいで足さない", "仕入は、入荷の指標は受領日、発注数量と仕入運賃は発注日",
+        "広告は、媒体の指標はレポート日、サイトの指標はセッション開始日", "顧客は、新規顧客を作成日で数え、注文は注文日（暦月）"]],
       ["データソースをまたぐ指標の式", ["申請ベースの返品率 ＝ 申請された返品数 ÷ 注文数", "注文コホートの返品率 ＝ 返品数 ÷ 注文数（どちらも注文日で揃える）", "受領ベースの返品率 ＝ 受け取った返品数 ÷ 出荷数",
         "返品明細の発生率 ＝ 返品された注文明細 ÷ 注文明細", "純送料コスト ＝ 運賃 − 顧客に請求した送料", "セッションあたり注文数 ＝ Web・アプリの注文 ÷ セッション",
         "数量ベースのカート放棄率 ＝ 1 − 注文数量 ÷ カートに入れた数量", "モール手数料率 ＝ 手数料 ÷ モールの受注売上"]],
@@ -567,9 +581,9 @@ const L = {
       space_heaters: "暖房器具", indoor_air: "空気清浄・加湿", rain_shells: "レインウェア", tents: "テント", backpacks: "リュック" },
   },
   en: {
-    title: "SampleHyperStore: analyses across 12 tables",
-    h1: ["Ask AI business questions", "that span 12 tables."],
-    sub: "SampleHyperStore splits three years of a fictional retailer's transactions into 12 tables: orders, shipments, invoices, returns and web. Ask an AI “Did late deliveries drive customers away?” or “Why don't the departments agree on revenue?”, and it joins the tables to build the answer. Superstore keeps sales and profit in one table, so these questions can't even be asked of it.",
+    title: "SampleHyperStore: analyses across 24 tables",
+    h1: ["Ask AI business questions", "that span 24 tables."],
+    sub: "SampleHyperStore splits three years of a fictional retailer's business into 24 tables: orders, shipments, invoices and returns, plus customers, ads and promotions, support, inventory, purchasing, sales targets and web. Ask an AI “Did late deliveries drive customers away?” or “Why don't the departments agree on revenue?”, and it joins the tables to build the answer. Superstore keeps sales and profit in one table, so these questions can't even be asked of it.",
     cta: "See the data on GitHub",
     mapsLabel: "How the tables connect",
     ssName: "Superstore, Tableau's classic sample", tablesUnit: "tables", ssStat: "",
@@ -584,19 +598,26 @@ const L = {
     pfNote: "Which “sales”? When is a delivery “late”? What words mean and how to count, where the tables can't tell, are written down in plain sentences and handed to the AI. In Tableau they go into Business Preferences in Tableau Knowledge.",
     ss: { returns: ["Returns", "Return flag"], orders: ["Orders", "Sales and profit, all in one"], people: ["People", "Regional manager"], k1: "Order ID", k2: "Region" },
     tables: { web_sessions: "Web sessions", web_searches: "Site searches", products: "Products", orders: "Orders", order_lines: "Order lines", shipments: "Shipments", shipment_lines: "Shipment lines",
-      invoices: "Invoices", invoice_lines: "Invoice lines", credit_memos: "Credit memos", returns: "Returns", refunds: "Refunds" },
-    keys: ["session_id", "order_id", "product_id", "shipment_id", "order_line_id", "invoice_id", "return_id", "refund_id", "invoice_line_id"],
-    doms: ["Web", "Products", "Orders", "Shipping", "Billing", "Returns & refunds"],
+      invoices: "Invoices", invoice_lines: "Invoice lines", credit_memos: "Credit memos", returns: "Returns", refunds: "Refunds",
+      customers: "Customers", campaigns: "Campaigns", campaign_daily: "Campaign days", promotions: "Promotions", promotion_products: "Promoted products", support_tickets: "Support tickets",
+      inventory_daily: "Daily inventory", suppliers: "Suppliers", purchase_orders: "Purchase orders", purchase_order_lines: "PO lines", receipts: "Receipts", sales_targets: "Sales targets" },
+    keys: ["session_id", "order_id", "product_id", "shipment_id", "order_line_id", "invoice_id", "return_id", "refund_id", "invoice_line_id",
+      "customer_id", "campaign_id", "promotion_id", "supplier_id", "po_id", "po_line_id", "sales_region_id, channel, fiscal_month"],
+    doms: ["Web", "Products", "Orders", "Shipping", "Billing & targets", "Returns & refunds", "Customers", "Ads & promotions", "Support", "Inventory", "Purchasing"],
     prefs: [
       ["Usage", ["Use the prepared data sources", "Several metrics share a name, so say which metric and data source you used",
         "Departments may call different metrics by a similar term: do not pick by name alone, and when the question does not settle one metric, show the candidates and let the user choose"]],
       ["What words mean", ["“Sales” alone means booked sales; for fiscal periods, net revenue, returns or fees, use billed revenue", "In Finance questions, “this year” and “monthly” mean the fiscal year and fiscal months, starting in February",
         "A delivery is late when it arrives after the promised date; the carrier's estimate is only for judging carriers", "In search, “no results” means no matching product; “nothing in stock” means results but none in stock",
         "“This year” and “last month” count from the end of the data (2025-12-31), not from today",
-        "“Return rate” refers to four metrics, one per department: pick one by what the question wants to see"]],
+        "“Return rate” refers to four metrics, one per department: pick one by what the question wants to see",
+        "Conversion value reported by ad platforms is not revenue; for revenue per ad dollar, divide billed revenue by ad spend", "A stockout is a product at a warehouse that ended the day with nothing on hand",
+        "A supplier delivery is late when it arrives after the date the supplier promised, not the date the buyer asked for"]],
       ["How to compare", ["Sales regions were redrawn on 2025-01-01; compare regions across years on the region looked up from the state on the current map, and targets on the region at posting"]],
       ["Which date a trend uses", ["Orders: order date", "Merchandising: order date", "Shipments: ship date; the perfect order rate by order date", "Billing: invoice date (fiscal month); credits by credit memo date",
-        "Returns: request date; refunds by refund date, receipts by receipt date", "Web: session start date; search metrics by search date"]],
+        "Returns: request date; refunds by refund date, receipts by receipt date", "Web: session start date; search metrics by search date",
+        "Support: ticket created date, by calendar month", "Inventory: snapshot date; stock on hand is not added up across days", "Purchasing: receipt metrics by received date; units ordered and inbound freight by PO date",
+        "Ads: platform metrics by report date; site metrics by session start date", "Customers: new customers by created date; orders by order date, by calendar month"]],
       ["Formulas across data sources", ["Requested return rate = returns requested ÷ units ordered", "Order-cohort return rate = units returned ÷ units ordered, both by order date", "Received return rate = returns received ÷ units shipped",
         "Return line incidence = order lines returned ÷ order lines", "Net shipping cost = freight cost − shipping billed to customers", "Orders per session = web and app orders ÷ sessions",
         "Unit cart abandonment = 1 − units ordered ÷ units added to cart", "Marketplace fee rate = fees ÷ marketplace booked sales"]],
@@ -714,14 +735,16 @@ function drawMaps() {
     orders: { x: 244, y: 12, jp: ss.orders[0], en: ss.orders[1] },
     people: { x: 484, y: 12, jp: ss.people[0], en: ss.people[1] },
   }, [["returns", "orders", ss.k1], ["orders", "people", ss.k2]], 172, 56);
-  const N = (k, x, y) => ({ x, y, jp: t.tables[k], en: k, c: TC[k] });
-  diagram(document.getElementById("map-hs"), 1110, 540, {
-    web_searches: N("web_searches", 20, 30), web_sessions: N("web_sessions", 20, 250),
-    orders: N("orders", 250, 250), products: N("products", 250, 460),
-    shipments: N("shipments", 480, 30), order_lines: N("order_lines", 480, 300), returns: N("returns", 480, 460),
-    invoices: N("invoices", 720, 30), shipment_lines: N("shipment_lines", 720, 160), invoice_lines: N("invoice_lines", 720, 300), refunds: N("refunds", 720, 460),
-    credit_memos: N("credit_memos", 925, 240),
-  }, EDGES.map(([a, b, ki, dx, dy]) => [a, b, t.keys[ki], dx, dy]), 172, 56);
+  // a grid of 5 columns x 6 rows; N(table, column, row)
+  const N = (k, ci, ri) => ({ x: 20 + ci * 240, y: 20 + ri * 130, jp: t.tables[k], en: k, c: TC[k] });
+  diagram(document.getElementById("map-hs"), 1190, 750, {
+    campaign_daily: N("campaign_daily", 0, 0), web_searches: N("web_searches", 1, 0), customers: N("customers", 2, 0), support_tickets: N("support_tickets", 3, 0), sales_targets: N("sales_targets", 4, 0),
+    campaigns: N("campaigns", 0, 1), web_sessions: N("web_sessions", 1, 1), shipments: N("shipments", 3, 1), invoices: N("invoices", 4, 1),
+    promotions: N("promotions", 0, 2), orders: N("orders", 2, 2), shipment_lines: N("shipment_lines", 3, 2), invoice_lines: N("invoice_lines", 4, 2),
+    promotion_products: N("promotion_products", 1, 3), order_lines: N("order_lines", 3, 3), credit_memos: N("credit_memos", 4, 3),
+    suppliers: N("suppliers", 0, 4), purchase_orders: N("purchase_orders", 1, 4), products: N("products", 2, 4), returns: N("returns", 3, 4), refunds: N("refunds", 4, 4),
+    purchase_order_lines: N("purchase_order_lines", 1, 5), receipts: N("receipts", 2, 5), inventory_daily: N("inventory_daily", 3, 5),
+  }, EDGES.map(([a, b, ki, dx, dy]) => [a, b, t.keys[ki], dx, dy]), 164, 56);
 }
 
 function renderText() {

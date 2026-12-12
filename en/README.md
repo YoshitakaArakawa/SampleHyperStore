@@ -2,7 +2,7 @@
 
 Sample data for testing whether an AI agent connected through Tableau MCP answers business questions with the right metric. It holds three years of transactions of a fictional US retailer, generated with Claude Code. Every company, person and number in it is fictional.
 
-**[See what you can analyze →](https://yoshitakaarakawa.github.io/SampleHyperStore/?lang=en)** A one-page tour of what the dataset holds besides the 12 tables, an analysis that digs across them, how business rules change an AI agent's answer, and example questions for a demo.
+**[See what you can analyze →](https://yoshitakaarakawa.github.io/SampleHyperStore/?lang=en)** A one-page tour of what the dataset holds besides the 24 tables, an analysis that digs across them, how business rules change an AI agent's answer, and example questions for a demo.
 
 ## Why this dataset
 
@@ -56,15 +56,14 @@ The questions are in [`docs/questions.md`](docs/questions.md). There are two way
 
 | Location | Contents |
 |---|---|
-| `csv/in_use/` | The 12 tables the Tableau setup uses |
-| `csv/planned/` | 12 more tables, not used yet (kept for future extensions) |
+| `csv/in_use/` | The 24 tables, all used by the Tableau setup |
 | `docs/data_dictionary.md` | Tables, grains, keys and columns |
 | `docs/questions.md` | Business questions to ask an AI agent |
 | `setup/` | Setup instructions, scripts, and the metadata: column descriptions, calculated fields and Tableau Knowledge Business Preferences |
 
 The data covers 2023-01-01 to 2025-12-31. The company is a US retailer of outdoor and home & garden goods that sells through its web store, app, marketplaces and B2B.
 
-The 12 tables in `csv/in_use/` connect as follows. Each line is labelled with its key.
+The 24 tables in `csv/in_use/` connect as follows. Each line is labelled with its key.
 
 ```mermaid
 erDiagram
@@ -82,6 +81,21 @@ erDiagram
     returns ||--o{ refunds : "Return Id"
     invoice_lines ||--o{ credit_memos : "Invoice Line Id"
     refunds |o--o{ credit_memos : "Refund Id"
+    customers ||--o{ orders : "Customer Id"
+    customers |o--o{ web_sessions : "Customer Id"
+    campaigns ||--o{ campaign_daily : "Campaign Id"
+    campaigns |o--o{ web_sessions : "Campaign Id"
+    promotions |o--o{ campaigns : "Promotion Id"
+    promotions ||--o{ promotion_products : "Promotion Id"
+    products ||--o{ promotion_products : "Product Id"
+    products ||--o{ inventory_daily : "Product Id"
+    suppliers ||--o{ purchase_orders : "Supplier Id"
+    purchase_orders ||--|{ purchase_order_lines : "Po Id"
+    products ||--o{ purchase_order_lines : "Product Id"
+    purchase_order_lines ||--o{ receipts : "Po Line Id"
+    customers |o--o{ support_tickets : "Customer Id"
+    shipments |o--o{ support_tickets : "Shipment Id"
+    sales_targets |o--o{ invoices : "Sales Region Id, Channel, Fiscal Month"
 ```
 
 ## How to use it
@@ -92,19 +106,19 @@ After the setup, your Tableau Cloud site looks like this:
 flowchart LR
     subgraph site["Tableau Cloud site"]
         subgraph raw["Project raw (raw tables)"]
-            R["12 data sources<br/>SampleHyperStore - table name<br/>with column names and descriptions"]
+            R["24 data sources<br/>SampleHyperStore - table name<br/>with column names and descriptions"]
         end
         subgraph marts["Project marts (per department)"]
-            M["6 data sources<br/>rpt_samplehyperstore__department<br/>with calculated fields and descriptions"]
+            M["11 data sources<br/>rpt_samplehyperstore__department<br/>with calculated fields and descriptions"]
         end
-        K["Tableau Knowledge (optional)<br/>a graph of the 18 data sources,<br/>24 Business Preferences"]
+        K["Tableau Knowledge (optional)<br/>a graph of the 35 data sources,<br/>32 Business Preferences"]
     end
     R -- "composed with relationships" --> M
     AI["AI agent"] -- "queries through Tableau MCP" --> M
     K -. "knowledge of what to use when" .-> AI
 ```
 
-The six department data sources are billing, sales_orders (booked orders), merchandising, shipments, returns_refunds and web_analytics.
+The 11 department data sources are billing, sales_orders (booked orders), merchandising, shipments, returns_refunds, web_analytics, support, inventory, procurement, marketing and customers.
 
 ### Set it up with an AI agent
 

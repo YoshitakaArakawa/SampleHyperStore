@@ -7,10 +7,10 @@ This guide puts SampleHyperStore on Tableau Cloud without an AI agent or Tableau
 | Step | What you do | Who acts | What you get |
 |---|---|---|---|
 | 0 | Prepare | Script, you | The raw and marts projects |
-| 1 | Publish the raw layer | Script | 12 data sources `SampleHyperStore - <table>` |
-| 2 | Compose the department layer | You (web editor) | 6 data sources `rpt_samplehyperstore__<department>` |
+| 1 | Publish the raw layer | Script | 24 data sources `SampleHyperStore - <table>` |
+| 2 | Compose the department layer | You (web editor) | 11 data sources `rpt_samplehyperstore__<department>` |
 | 3 | Describe the calculated fields | Script, you | Descriptions on the department layer's calculated fields |
-| 4 | Set up Tableau Knowledge (optional) | You (web UI) | A knowledge graph and 24 Business Preferences |
+| 4 | Set up Tableau Knowledge (optional) | You (web UI) | A knowledge graph and 32 Business Preferences |
 | 5 | Try it | You | — |
 
 Go through steps 2 and 3 with billing first, then do the other five.
@@ -26,8 +26,8 @@ Go through steps 2 and 3 with billing first, then do the other five.
 
 | Written as | Meaning |
 |---|---|
-| Raw layer | The 12 data sources in the raw project. `--layer raw` in the scripts |
-| Department layer | The 6 data sources in the marts project. `--layer rpt` in the scripts |
+| Raw layer | The 24 data sources in the raw project. `--layer raw` in the scripts |
+| Department layer | The 11 data sources in the marts project. `--layer rpt` in the scripts |
 | `<parent project>` | Where the projects go: the path of an existing project, from the top level, with `/` between levels (for example `Sandbox/Team A`) |
 | `<raw path>`, `<marts path>` | The two paths printed at the end of step 0. Paste them as they are |
 
@@ -66,8 +66,8 @@ For the Japanese edition, add `--data ../../ja` to every script; see `ja/docs/se
    ```
    <parent project>/
      <yyyymmdd>_SampleHyperStore/
-       raw/     the 12 raw data sources
-       marts/   the 6 department data sources
+       raw/     the 24 raw data sources
+       marts/   the 11 department data sources
    ```
 
 ### How to check
@@ -89,7 +89,7 @@ python scripts/publish_raw.py --project "<raw path>" --dry-run
 python scripts/publish_raw.py --project "<raw path>"
 ```
 
-Each of the 12 tables is published with column display names and descriptions.
+Each of the 24 tables is published with column display names and descriptions.
 
 To load regenerated CSVs into raw data sources that already exist, do not publish them again: follow "Data sources that already exist" in step 1 of [`setup/SETUP_FOR_AI.md`](../setup/SETUP_FOR_AI.md).
 
@@ -106,16 +106,21 @@ To load regenerated CSVs into raw data sources that already exist, do not publis
 
 ## Step 2. Compose the department layer
 
-Build the six department data sources one at a time in the Tableau web editor. `setup/metadata/rpt_layer.json` holds how to compose them and their calculated fields.
+Build the 11 department data sources one at a time in the Tableau web editor. `setup/metadata/rpt_layer.json` holds how to compose them and their calculated fields.
 
 | Data source | Root table | Relationships (→ points to the table you add; the key is in brackets) |
 |---|---|---|
-| rpt_samplehyperstore__billing | invoices | invoices →(Invoice Id) invoice_lines →(Product Id) products; invoice_lines →(Invoice Line Id) credit_memos |
+| rpt_samplehyperstore__billing | invoices | invoices →(Invoice Id) invoice_lines →(Product Id) products; invoice_lines →(Invoice Line Id) credit_memos; invoices →(Sales Region Id, Channel, Fiscal Month) sales_targets; invoices →(Order Id) orders |
 | rpt_samplehyperstore__sales_orders | products | products →(Product Id) order_lines →(Order Id) orders |
-| rpt_samplehyperstore__merchandising | products | same as sales_orders |
+| rpt_samplehyperstore__merchandising | products | same as sales_orders; products →(Product Id) promotion_products →(Promotion Id) promotions |
 | rpt_samplehyperstore__shipments | products | products →(Product Id) shipment_lines →(Shipment Id) shipments |
 | rpt_samplehyperstore__returns_refunds | returns | returns →(Product Id) products; returns →(Return Id) refunds |
 | rpt_samplehyperstore__web_analytics | web_sessions | web_sessions →(Session Id) web_searches |
+| rpt_samplehyperstore__support | support_tickets | support_tickets →(Shipment Id) shipments |
+| rpt_samplehyperstore__inventory | inventory_daily | inventory_daily →(Product Id) products |
+| rpt_samplehyperstore__procurement | purchase_order_lines | purchase_order_lines →(Po Id) purchase_orders →(Supplier Id) suppliers; purchase_order_lines →(Po Line Id) receipts; purchase_order_lines →(Product Id) products |
+| rpt_samplehyperstore__marketing | campaigns | campaigns →(Campaign Id) campaign_daily; campaigns →(Promotion Id) promotions; campaigns →(Campaign Id) web_sessions |
+| rpt_samplehyperstore__customers | customers | customers →(Customer Id) orders; customers →(Customer Id) web_sessions |
 
 The root table is where the relationship tree starts. Each data source must have exactly one.
 
@@ -141,16 +146,23 @@ The root table is where the relationship tree starts. Each data source must have
 
    | Data source | Field | Expected |
    |---|---|---:|
-   | billing | Gross Revenue | 13,347,403.19 |
+   | billing | Gross Revenue / Sales Target / Order Target | 13,347,403.19 / 13,635,600.00 / 31,502 |
    | sales_orders | Units | 111,008 |
-   | merchandising | Units / Order Lines | 115,435 / 71,007 |
+   | merchandising | Units / Order Lines / Promoted SKUs | 115,435 / 71,007 / 199 |
    | shipments | Units | 110,762 |
    | returns_refunds | Requested Units / Received Units / Refunds | 7,944 / 6,704 / 907,537.58 |
    | web_analytics | Sessions / Transactions / Units Added to Cart | 455,057 / 24,484 / 191,594 |
+   | support | Tickets / Resolved Tickets / CSAT | 6,587 / 6,556 / 3.9102 |
+   | inventory | Stocked SKU-Days / Stockout SKU-Days / Net Stock Movement | 575,899 / 35,255 / 3,494 |
+   | procurement | Units Ordered / Units Received / Units Accepted / Inbound Freight | 148,292 / 140,382 / 139,376 / 2,613,503.93 |
+   | marketing | Spend / Platform Conversion Value / Sessions / Site Orders | 179,220.56 / 13,340,939.05 / 190,602 / 8,648 |
+   | customers | Customers / Ordering Customers / Orders / Repeat Customers | 16,008 / 12,993 / 31,281 / 7,210 |
 
    sales_orders and merchandising are composed the same way, but their Units differ: sales_orders excludes cancelled units, merchandising includes them.
 
-3. **One root**: In the five data sources that include products (all except web_analytics), split by product category: Gross Revenue for billing, Units for the others. If every category shows the same value, the data source has two roots: redo 2-1 from item 2.
+   Sessions in marketing counts only sessions stamped with a campaign, so it is lower than Sessions in web_analytics.
+
+3. **One root**: In the seven data sources that include products (billing, sales_orders, merchandising, shipments, returns_refunds, inventory and procurement), split by product category: Gross Revenue for billing, Stocked SKU-Days for inventory, Units Ordered for procurement, Units for the others. If every category shows the same value, the data source has two roots: redo 2-1 from item 2.
 
 ---
 
@@ -160,7 +172,7 @@ The web editor cannot write field descriptions. Add them in two steps.
 
 ### What to do
 
-1. Write the descriptions with the script. Pass the data source names without `rpt_samplehyperstore__`, separated by spaces (for example `billing`, or `sales_orders shipments`). Leave `--datasources` out to do all six. The relationships drop for a moment.
+1. Write the descriptions with the script. Pass the data source names without `rpt_samplehyperstore__`, separated by spaces (for example `billing`, or `sales_orders shipments`). Leave `--datasources` out to do all 11. The relationships drop for a moment.
 
    ```
    python scripts/describe_rpt.py --project "<marts path>" --datasources billing
@@ -189,9 +201,9 @@ Tableau Knowledge tells AI agents what to use when. It requires Tableau+.
 ### What to do
 
 1. In Tableau Cloud, open "Tableau Knowledge" from the left menu and choose "Manage Graphs".
-2. Create a graph with "New knowledge graph". Select all 18 data sources of the raw and department layers (search for `samplehyperstore`).
+2. Create a graph with "New knowledge graph". Select all 35 data sources of the raw and department layers (search for `samplehyperstore`).
 3. Open the graph, then choose "Actions" (top right) → "Add Business Preferences" → "Add Preference".
-4. Enter the 24 items in the [appendix](#appendix-business-preferences) one at a time, and click "Save" for each:
+4. Enter the 32 items in the [appendix](#appendix-business-preferences) one at a time, and click "Save" for each:
    - Name: the "Name" column
    - Scope: leave it as "Global (all entities)"
    - Preference Rules: the "Text" column (the limit is 1,000 characters; every text fits)
@@ -199,7 +211,7 @@ Tableau Knowledge tells AI agents what to use when. It requires Tableau+.
 
 ### How to check
 
-- The graph has 24 Business Preferences.
+- The graph has 32 Business Preferences.
 - Wait about 15 minutes after your last publish before you rely on it. Knowledge reads field descriptions when a data source is published.
 
 ---
@@ -239,7 +251,7 @@ python scripts/tableau_auth.py logout
 
 ## Appendix: Business Preferences
 
-The 24 items for step 4. They match `setup/metadata/business_preferences.json`.
+The 32 items for step 4. They match `setup/metadata/business_preferences.json`.
 
 | # | Name | Text |
 |---|---|---|
@@ -267,3 +279,11 @@ The 24 items for step 4. They match `setup/metadata/business_preferences.json`.
 | 22 | Cross-source metric: Orders per session | Orders per session (Sales) = `Orders` in `rpt_samplehyperstore__sales_orders` for the web and app channels by `Order Date` ÷ `Sessions` in `rpt_samplehyperstore__web_analytics` by `Session Start Date`. |
 | 23 | Cross-source metric: Unit cart abandonment | Unit cart abandonment (Merchandising) = 1 − `Units` in `rpt_samplehyperstore__merchandising` for web and app orders ÷ `Units Added to Cart` in `rpt_samplehyperstore__web_analytics`, both by week (`Order Date` and `Cart Added Date`). |
 | 24 | Cross-source metric: Marketplace fee rate on booked sales | Marketplace fee rate on booked sales (Sales) = `Marketplace Fees` in `rpt_samplehyperstore__billing` by month of `Invoice Date` ÷ `Revenue` in `rpt_samplehyperstore__sales_orders` for the marketplace channel by month of `Order Date`. |
+| 25 | Default date: rpt_samplehyperstore__support | In `rpt_samplehyperstore__support`, trend all metrics by `Created Date` in calendar months. |
+| 26 | Default date: rpt_samplehyperstore__inventory | In `rpt_samplehyperstore__inventory`, trend all metrics by `Snapshot Date`. `Qty On Hand` and `Qty On Order` are end-of-day balances: do not sum them across dates; use `Average On Hand`, or a single date. |
+| 27 | Default date: rpt_samplehyperstore__procurement | In `rpt_samplehyperstore__procurement`, trend receipt metrics (`Units Received`, `Units Accepted`, `Reject Rate`, `Days Late vs Promise`, `On-time Receipt Rate`, `Lead Time Days`) by `Received Date`, and `Units Ordered` and `Inbound Freight` by `Po Date`. |
+| 28 | Default date: rpt_samplehyperstore__marketing | In `rpt_samplehyperstore__marketing`, trend platform metrics (`Spend`, `Platform Conversion Value`, `Platform ROAS`, `CTR`, `Email Open Rate`) by `Report Date`, and site metrics (`Sessions`, `Site Orders`, `Site Tracked Revenue`) by `Session Start Date`. For `Cost per Session` and `Cost per Site Order`, filter both dates to the same period. |
+| 29 | Default date: rpt_samplehyperstore__customers | In `rpt_samplehyperstore__customers`, count new customers with `Customers` by `Created Date`, and trend `Orders` by `Order Date`, in calendar months. |
+| 30 | Term: Ad platform conversions are not revenue | `Platform Conversion Value` and `Platform ROAS` are what each ad platform claims under its own attribution window; platforms can claim the same order, and the value includes tax and shipping. Do not report them as revenue. For revenue per ad dollar ("ROAS", "return on ad spend"), divide `Revenue` in `rpt_samplehyperstore__billing` by `Campaign Id` by `Spend` in `rpt_samplehyperstore__marketing` for the same campaigns and period. |
+| 31 | Term: Stockout means a SKU-day with nothing on hand | A stockout is a warehouse x SKU x day that ended with no units on hand: count it with `Stockout SKU-Days` and compare with `Stockout Rate` in `rpt_samplehyperstore__inventory`. |
+| 32 | Term: Late supplier delivery means after the promised date | A supplier delivery is late when `Received Date` is after the supplier's `Promised Date`; measure it with `On-time Receipt Rate` and `Days Late vs Promise` in `rpt_samplehyperstore__procurement`, not against `Requested Date`. |

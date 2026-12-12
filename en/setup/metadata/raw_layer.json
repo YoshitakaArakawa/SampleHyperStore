@@ -281,5 +281,269 @@
       "Page Views": "SUM",
       "Product Views": "SUM"
     }
+  },
+  "campaigns": {
+    "datasource_name": "SampleHyperStore - campaigns",
+    "datasource_description": "One row per marketing campaign (Campaign Id): paid search, paid social, display, email, push, affiliate and marketplace-ad campaigns, with channel, platform, objective, audience, planned period and budget, and the attribution window the platform reports with.",
+    "columns": {
+      "Campaign Id": "Campaign identifier (CMP-...).",
+      "Campaign Name": "Internal campaign name (theme-season-channel).",
+      "Marketing Channel": "Media channel of the campaign: paid_search, paid_social, display, email, push_notification, affiliate, marketplace_ads. Site-driving channels use the same codes as Traffic Source in web_sessions; marketplace_ads drives marketplace orders and produces no sessions.",
+      "Ad Platform": "Generic code of the platform that delivers and reports the campaign, e.g. search_engine_a, social_network_a, email_service, marketplace_ads_console.",
+      "Objective": "Optimization objective set on the platform: awareness, traffic, conversion, retention, reactivation.",
+      "Audience Type": "Targeted audience: prospecting, retargeting, existing_customers, lapsed_customers, all_subscribers.",
+      "Theme": "Merchandising theme the campaign promotes, a campaign code of its own and not a product category: sitewide, camping, heating, garden, apparel, black_friday, new_arrivals, clearance.",
+      "Promotion Id": "Promotion the campaign advertises (PRM-...). Empty if none.",
+      "Start Date": "Planned first day of delivery.",
+      "End Date": "Planned last day of delivery. Empty for always-on campaigns.",
+      "Budget Amount": "Planned total budget for the campaign period in USD; a plan, not actual spend. Empty for always-on campaigns, which are budgeted monthly outside this table.",
+      "Cost Model": "How the platform charges: cpc, cpm, per_send, commission, flat_fee.",
+      "Attribution Window": "Attribution window the platform applies to the conversions it reports in campaign_daily: none, 1d_click, 7d_click, 7d_click_1d_view, 30d_click, 30d_click_open. Set by the platform, not recomputed here.",
+      "Managed By": "Who operates the campaign: in_house, agency."
+    },
+    "default_aggregation": {
+      "Budget Amount": "SUM"
+    }
+  },
+  "campaign_daily": {
+    "datasource_name": "SampleHyperStore - campaign_daily",
+    "datasource_description": "One row per campaign and reporting day with delivery (Campaign Id, Report Date): impressions, clicks, email and push sends, spend, and the platform's own conversions and conversion value, as reported by each ad platform.",
+    "columns": {
+      "Campaign Id": "Campaign (CMP-...).",
+      "Report Date": "Reporting day in the platform's account time zone.",
+      "Impressions": "Ad impressions reported by the platform; 0 for email and push.",
+      "Clicks": "Clicks reported by the platform; unique clicks for email and push.",
+      "Emails Sent": "Messages sent. Email and push campaigns only; empty otherwise.",
+      "Emails Delivered": "Messages delivered. Email and push campaigns only; empty otherwise.",
+      "Emails Opened": "Unique opens. Email and push campaigns only; empty otherwise.",
+      "Unsubscribes": "Unsubscribes attributed to the send. Email and push campaigns only; empty otherwise.",
+      "Spend Amount": "Cost the platform billed for the day, in USD.",
+      "Platform Conversions": "Purchases the platform attributes to the campaign under its Attribution Window, credited to the click or impression date. Reported by the platform, not recomputed here.",
+      "Platform Conversion Value Amount": "Purchase value in USD the platform attributes to the campaign, as sent by the site tag (order total incl. tax and shipping). Reported by the platform, not recomputed here."
+    },
+    "default_aggregation": {
+      "Impressions": "SUM",
+      "Clicks": "SUM",
+      "Emails Sent": "SUM",
+      "Emails Delivered": "SUM",
+      "Emails Opened": "SUM",
+      "Unsubscribes": "SUM",
+      "Spend Amount": "SUM",
+      "Platform Conversions": "SUM",
+      "Platform Conversion Value Amount": "SUM"
+    }
+  },
+  "promotions": {
+    "datasource_name": "SampleHyperStore - promotions",
+    "datasource_description": "One row per promotion (Promotion Id): coupon code or automatic discount, with its type, discount parameters, minimum order, eligibility, channels and validity period. Applied promotions are recorded on orders and order_lines.",
+    "columns": {
+      "Promotion Id": "Promotion identifier (PRM-...).",
+      "Promotion Name": "Internal name of the promotion.",
+      "Promotion Code": "Coupon code customers enter. Empty for automatic promotions.",
+      "Promotion Type": "Kind of benefit: percent_off, amount_off, fixed_price, free_shipping, buy_x_get_y.",
+      "Scope": "Whether the benefit applies to the whole order or to the products listed in promotion_products: order, product.",
+      "Discount Percent": "Configured discount for percent_off promotions (0.1500 = 15%); a setting, not a measured rate. Empty for other types.",
+      "Discount Amount": "Configured discount in USD for amount_off promotions, per order or per unit depending on Scope. Empty for other types.",
+      "Min Order Amount": "Minimum merchandise subtotal in USD required to use the promotion. Empty if none.",
+      "Eligibility": "Who can use it: all, new_customers, loyalty_silver_plus, loyalty_gold, email_subscribers, lapsed_customers.",
+      "Channel Scope": "Sales channels where it is valid: web_app, app_only, all_channels.",
+      "Start At": "Start of validity.",
+      "Start Date": "Date part of Start At.",
+      "End At": "End of validity, exclusive.",
+      "End Date": "Last full day of validity.",
+      "Is Stackable": "Whether it can be combined with another promotion in the same order.",
+      "Max Uses Per Customer": "Redemption limit per customer. Empty when unlimited.",
+      "Funded By": "Who bears the cost of the discount: company, supplier, marketplace."
+    },
+    "default_aggregation": {
+      "Discount Percent": "AVG",
+      "Discount Amount": "AVG",
+      "Min Order Amount": "AVG",
+      "Max Uses Per Customer": "AVG"
+    }
+  },
+  "promotion_products": {
+    "datasource_name": "SampleHyperStore - promotion_products",
+    "datasource_description": "One row per product-scoped promotion and product it covers (Promotion Id, Product Id), with any fixed promotional price and whether the product was featured in the creatives.",
+    "columns": {
+      "Promotion Id": "Product-scoped promotion (PRM-...).",
+      "Product Id": "SKU covered by the promotion (P-...).",
+      "Unit Promo Price": "Promotional unit price in USD for fixed_price promotions. Empty for other promotion types, whose discount is set on the promotion.",
+      "Is Featured": "Whether the product appeared in the campaign creatives or banner.",
+      "Added Date": "Day the product was added to the promotion; can be after the promotion's start."
+    },
+    "default_aggregation": {
+      "Unit Promo Price": "AVG"
+    }
+  },
+  "customers": {
+    "datasource_name": "SampleHyperStore - customers",
+    "datasource_description": "One row per customer record (Customer Id): when and how the record was created, acquisition source, account type, current home state, current loyalty tier and email subscription status. Marketplace buyers get a record per marketplace handle, so one person can have two records.",
+    "columns": {
+      "Customer Id": "Customer identifier (C-...).",
+      "Created At": "When the customer record was created.",
+      "Created Date": "Date part of Created At.",
+      "Signup Source": "Event that created the record: guest_checkout, account_signup, marketplace_order, b2b_onboarding.",
+      "Account Type": "Current account status for login: registered, guest, marketplace_only, business.",
+      "Customer Segment": "Consumer or business: consumer, business.",
+      "Business Type": "Type of business for business customers: campground, outdoor_school, corporate. Empty for consumers.",
+      "Acquisition Traffic Source": "Traffic source of the session in which the record was created, with the same codes as Traffic Source in web_sessions; marketplace and sales_team for records not created in a session.",
+      "Campaign Id": "Campaign of the session in which the record was created (CMP-...). Empty for organic, direct, marketplace and b2b records.",
+      "State Code": "Current home state from the current default shipping address (2-letter code). Empty for marketplace_only customers without an address.",
+      "Birth Year": "Self-reported birth year. Empty when not given; always empty for business and marketplace_only records.",
+      "Loyalty Tier": "Loyalty tier as of the end of the data: basic, silver, gold. Empty if not enrolled.",
+      "Is Email Subscribed": "Whether the customer is subscribed to marketing email at the end of the data.",
+      "Email Subscribed Date": "Most recent subscription date. Empty if never subscribed.",
+      "Email Unsubscribed Date": "Most recent unsubscription date. Empty if subscribed or never subscribed.",
+      "Closed Date": "Date the account was closed at the customer's request. Empty if open."
+    },
+    "default_aggregation": {
+      "Birth Year": "AVG"
+    }
+  },
+  "inventory_daily": {
+    "datasource_name": "SampleHyperStore - inventory_daily",
+    "datasource_description": "One row per date, warehouse and SKU stocked there (Snapshot Date, Warehouse Id, Product Id): the end-of-day stock position and that day's unit movements, including days with nothing on hand.",
+    "columns": {
+      "Snapshot Date": "Snapshot date; quantities are as of the warehouse's end of day.",
+      "Warehouse Id": "Warehouse holding the stock: WH-W, WH-C, WH-E.",
+      "Product Id": "SKU (P-...).",
+      "Qty On Hand": "Physical units in the warehouse at end of day, including units on quality hold and units allocated to orders. A balance: it does not add up across dates.",
+      "Qty On Order": "Units on open purchase order lines for this warehouse not yet received (ordered minus received minus cancelled), including units in transit. A balance: it does not add up across dates.",
+      "Qty Received": "Units put away into sellable stock on this date (accepted receipt units by put-away date).",
+      "Qty Shipped": "Units shipped to customers from this warehouse on this date.",
+      "Qty Restocked": "Returned units put back into sellable stock on this date.",
+      "Qty Adjusted": "Net signed adjustment on this date from cycle counts, shrinkage, damage and write-offs; the reason is not kept."
+    },
+    "default_aggregation": {
+      "Qty On Hand": "SUM",
+      "Qty On Order": "SUM",
+      "Qty Received": "SUM",
+      "Qty Shipped": "SUM",
+      "Qty Restocked": "SUM",
+      "Qty Adjusted": "SUM"
+    }
+  },
+  "suppliers": {
+    "datasource_name": "SampleHyperStore - suppliers",
+    "datasource_description": "One row per supplier (Supplier Id): supplier type, origin country, contract lead time and commercial terms. All names are fictional.",
+    "columns": {
+      "Supplier Id": "Supplier identifier (SUP-...).",
+      "Supplier Name": "Fictional supplier name.",
+      "Supplier Type": "Kind of supplier: contract_manufacturer, brand_vendor, distributor.",
+      "Country Code": "Country of the shipping origin (ISO 3166-1 alpha-2).",
+      "Default Lead Time Days": "Lead time the supplier quotes in the contract, from PO date to arrival, in calendar days.",
+      "Freight Terms": "Who pays inbound freight: fob_origin (SampleHyperStore pays; billed in Freight Amount of purchase_orders) or delivered (built into the unit cost).",
+      "Payment Terms": "Contract payment terms: net_30, net_45, net_60. Payables are not in the data.",
+      "Onboarded Date": "Date the supplier was activated."
+    },
+    "default_aggregation": {
+      "Default Lead Time Days": "AVG"
+    }
+  },
+  "purchase_orders": {
+    "datasource_name": "SampleHyperStore - purchase_orders",
+    "datasource_description": "One row per purchase order (Po Id): one supplier and one destination warehouse, with the issue date, type, inbound transport mode, the freight actually billed and the status at the end of the data. Purchase orders start on 2022-01-01, a year before the other tables, so that the stock on hand and the orders still open at the start of 2023 trace back to them; filter Po Date to 2023 or later to compare with sales.",
+    "columns": {
+      "Po Id": "Purchase order identifier (PO-...).",
+      "Supplier Id": "Supplier the PO was issued to (SUP-...).",
+      "Warehouse Id": "Destination warehouse: WH-W, WH-C, WH-E.",
+      "Po Date": "Date the PO was issued.",
+      "Po Type": "Purpose of the PO: replenishment, seasonal_buy, expedite, new_launch.",
+      "Freight Mode": "Inbound transport mode: ocean, truckload, ltl, parcel, air.",
+      "Freight Amount": "Inbound freight actually billed for the whole PO, in USD; 0 when the supplier's freight terms are delivered.",
+      "Po Status": "Status as of 2025-12-31: open, partially_received, closed, cancelled."
+    },
+    "default_aggregation": {
+      "Freight Amount": "SUM"
+    }
+  },
+  "purchase_order_lines": {
+    "datasource_name": "SampleHyperStore - purchase_order_lines",
+    "datasource_description": "One row per purchase order line (Po Line Id): one SKU on one PO, with the ordered and cancelled units, the negotiated unit cost, and the arrival dates the buyer requested and the supplier promised. Lines start in 2022 with their purchase orders, a year before the other tables; lines still open at the end of the data can have requested and promised dates in 2026.",
+    "columns": {
+      "Po Line Id": "PO line identifier (POL-...).",
+      "Po Id": "Purchase order of the line (PO-...).",
+      "Product Id": "SKU ordered (P-...).",
+      "Qty Ordered": "Units ordered, a multiple of the product's case pack.",
+      "Qty Cancelled": "Units cancelled before receipt, by the buyer or by the supplier short-closing the line.",
+      "Unit Cost": "Negotiated supplier price per unit on this PO in USD, excluding freight.",
+      "Requested Date": "Arrival date the buyer requested.",
+      "Promised Date": "Arrival date the supplier confirmed."
+    },
+    "default_aggregation": {
+      "Qty Ordered": "SUM",
+      "Qty Cancelled": "SUM",
+      "Unit Cost": "AVG"
+    }
+  },
+  "receipts": {
+    "datasource_name": "SampleHyperStore - receipts",
+    "datasource_description": "One row per receipt (Receipt Id): one physical delivery against one purchase order line, with the dock date, put-away date, inspection result and supplier lot. A line delivered in parts has several receipts. Receipts start in 2022, a year before the other tables: they built the stock on hand at the start of 2023. Filter Received Date to 2023 or later to compare with inventory and sales.",
+    "columns": {
+      "Receipt Id": "Receipt identifier (RCV-...).",
+      "Po Line Id": "PO line received against (POL-...).",
+      "Po Id": "Purchase order of that line (PO-...), copied from the line.",
+      "Warehouse Id": "Receiving warehouse, the same as the PO's: WH-W, WH-C, WH-E.",
+      "Product Id": "SKU received (P-...).",
+      "Supplier Id": "Supplier (SUP-...), copied from the PO.",
+      "Lot Id": "Supplier production lot of the delivered units (LOT-...).",
+      "Supplier Ship Date": "Date the supplier dispatched the goods, from the advance ship notice.",
+      "Received Date": "Date the goods arrived at the warehouse dock.",
+      "Received At": "Dock arrival timestamp, warehouse local time.",
+      "Putaway Date": "Date the accepted units became sellable stock. Empty only when nothing was accepted.",
+      "Qty Received": "Units counted at the dock; equals Qty Accepted plus Qty Rejected.",
+      "Qty Accepted": "Units that passed inspection and were put away.",
+      "Qty Rejected": "Units that failed inspection and went back to the supplier; they never enter stock on hand.",
+      "Reject Reason": "Main inspection failure reason: defect, damaged_in_transit, wrong_item, short_shelf_life. Empty when nothing was rejected."
+    },
+    "default_aggregation": {
+      "Qty Received": "SUM",
+      "Qty Accepted": "SUM",
+      "Qty Rejected": "SUM"
+    }
+  },
+  "support_tickets": {
+    "datasource_name": "SampleHyperStore - support_tickets",
+    "datasource_description": "One row per customer support case (Ticket Id): category, contact method, priority, creation, first response and resolution times, outcome, reopen count and an optional survey score, with the order, product and shipment it is about when known.",
+    "columns": {
+      "Ticket Id": "Ticket identifier (TK-...).",
+      "Customer Id": "Customer (C-...), when identified. Empty for unidentified pre-purchase questions.",
+      "Order Id": "Order the case is about (O-...). Empty for general questions.",
+      "Product Id": "Product the case is about (P-...), when the agent tagged one.",
+      "Contact Method": "How the customer reached support: email, chat, phone, web_form.",
+      "Category": "Case category tagged by the agent: where_is_my_order, damaged_item, defective_item, sizing_fit, return_request, refund_status, billing, product_question, other.",
+      "Priority": "Priority at creation: low, normal, high.",
+      "Created At": "Case creation time.",
+      "Created Date": "Date part of Created At.",
+      "First Response At": "Time of the first agent reply. Empty if none.",
+      "First Response Date": "Date part of First Response At.",
+      "Resolved At": "Resolution time. Empty if still open at 2025-12-31.",
+      "Resolved Date": "Date part of Resolved At.",
+      "Resolution": "Outcome of the case: info_provided, return_authorized, refund_issued, replacement_sent, escalated_to_carrier, no_action. Empty while open.",
+      "Reopened Count": "Times the case was reopened.",
+      "Csat Score": "Post-case survey answer, 1 (worst) to 5 (best). Empty if the customer did not answer.",
+      "Shipment Id": "Shipment the case is about (SH-...), when the agent identified one.",
+      "Carrier Id": "Carrier of that shipment (CAR-...), copied from the tracking record; the same codes as Carrier Id in shipments."
+    },
+    "default_aggregation": {
+      "Reopened Count": "SUM",
+      "Csat Score": "AVG"
+    }
+  },
+  "sales_targets": {
+    "datasource_name": "SampleHyperStore - sales_targets",
+    "datasource_description": "One row per sales region, channel and fiscal month (Sales Region Id, Channel, Fiscal Month): the monthly sales and order targets set in the annual plan. The source system does not record which revenue measure Target Amount is set on.",
+    "columns": {
+      "Sales Region Id": "Sales region: R-WEST, R-CENTRAL, R-SOUTH, R-EAST, R-MOUNTAIN.",
+      "Channel": "Sales channel: web, app, marketplace, b2b.",
+      "Fiscal Month": "Fiscal month (FY2025-P01 style). The fiscal year starts on February 1: FY2024-P01 = February 2024, FY2024-P12 = January 2025.",
+      "Target Amount": "Sales target for the month, in USD.",
+      "Target Order Count": "Target number of orders for the month."
+    },
+    "default_aggregation": {
+      "Target Amount": "SUM",
+      "Target Order Count": "SUM"
+    }
   }
 }

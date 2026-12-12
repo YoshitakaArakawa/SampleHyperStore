@@ -1,6 +1,6 @@
 """Publish the SampleHyperStore raw layer: one published data source per CSV, with display names and descriptions.
 
-For each table in setup/metadata/raw_layer.json (12 tables):
+For each table in setup/metadata/raw_layer.json (24 tables):
   1. Build a .hyper extract from csv/in_use/<table>.csv (column types from columns.yaml).
   2. Publish it as "SampleHyperStore - <table>" with the data source description (REST, CreateNew).
   3. Download the published .tdsx, write the column display names and descriptions into its .tds,
@@ -311,7 +311,7 @@ def find_project(server, path: str):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--project", required=True, help='existing project path, e.g. "SampleHyperStore/raw"')
-    ap.add_argument("--tables", nargs="*", help="subset of tables (default: all 12)")
+    ap.add_argument("--tables", nargs="*", help="subset of tables (default: all 24)")
     ap.add_argument("--dry-run", action="store_true", help="build the .hyper files only; do not sign in")
     ap.add_argument("--update", action="store_true",
                     help="the data sources exist: rewrite names, descriptions and aggregations, and overwrite them")

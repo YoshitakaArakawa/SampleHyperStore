@@ -12,7 +12,7 @@ the REST API without its parent list drops the composition (the data source then
 
 Usage (from en/setup):
     python scripts/describe_rpt.py --project "SampleHyperStore/marts" --datasources billing shipments
-    python scripts/describe_rpt.py --project "SampleHyperStore/marts"            # all six
+    python scripts/describe_rpt.py --project "SampleHyperStore/marts"            # all 11
     python scripts/describe_rpt.py --project "SampleHyperStore/marts" --dry-run  # edit only, no publish
 """
 from __future__ import annotations

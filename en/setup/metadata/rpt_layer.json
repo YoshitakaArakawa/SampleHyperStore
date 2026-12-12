@@ -5,7 +5,9 @@
       "invoices",
       "invoice_lines",
       "credit_memos",
-      "products"
+      "products",
+      "sales_targets",
+      "orders"
     ],
     "root": "invoices",
     "relationships": [
@@ -38,13 +40,41 @@
             "Invoice Line Id"
           ]
         ]
+      },
+      {
+        "from": "invoices",
+        "to": "sales_targets",
+        "keys": [
+          [
+            "Sales Region Id",
+            "Sales Region Id"
+          ],
+          [
+            "Channel",
+            "Channel"
+          ],
+          [
+            "Fiscal Month",
+            "Fiscal Month"
+          ]
+        ]
+      },
+      {
+        "from": "invoices",
+        "to": "orders",
+        "keys": [
+          [
+            "Order Id",
+            "Order Id"
+          ]
+        ]
       }
     ],
     "datasource_description": "One row per invoice line (Invoice Line Id): one order line on one invoice, with its invoice (one per shipment), the credit memo lines posted against that invoice line, and product attributes.",
     "calculated_fields": [
       {
         "name": "Revenue",
-        "formula": "SUM([Qty Invoiced] * [Unit Price] - [Discount Amount]) - SUM([Merchandise Credit Amount]) - SUM([Marketplace Fee Amount]) + SUM([Marketplace Fee Reversal Amount])",
+        "formula": "SUM([Qty Invoiced] * [Unit Price] - [Discount Amount]) - ZN(SUM([Merchandise Credit Amount])) - SUM([Marketplace Fee Amount]) + ZN(SUM([Marketplace Fee Reversal Amount]))",
         "description": "Net revenue in USD: invoiced merchandise after discounts, minus merchandise credits and marketplace fees, plus fee reversals; excl. tax and shipping. Credits fall in their original invoice's dates."
       },
       {
@@ -54,7 +84,7 @@
       },
       {
         "name": "Units",
-        "formula": "SUM([Qty Invoiced]) - SUM([Qty Credited])",
+        "formula": "SUM([Qty Invoiced]) - ZN(SUM([Qty Credited]))",
         "description": "Units invoiced minus units credited; credits fall in their original invoice's dates. Only return memos credit units; other memo types do not reduce it."
       },
       {
@@ -74,17 +104,17 @@
       },
       {
         "name": "Return Rate",
-        "formula": "SUM([Qty Credited]) / SUM([Qty Invoiced])",
+        "formula": "ZN(SUM([Qty Credited])) / SUM([Qty Invoiced])",
         "description": "Ratio of units credited on return memos to units invoiced; credits fall in their original invoice's dates. Returns not yet credited are not counted."
       },
       {
         "name": "Credits",
-        "formula": "SUM([Merchandise Credit Amount] + [Shipping Credit Amount])",
+        "formula": "ZN(SUM([Merchandise Credit Amount] + [Shipping Credit Amount]))",
         "description": "Revenue reversed by credit memos in USD: merchandise plus shipping credits of all memo types, tax excluded. Order-level credits are spread over the lines of one invoice."
       },
       {
         "name": "Net Refund Cost",
-        "formula": "SUM([Merchandise Credit Amount] + [Shipping Credit Amount]) - SUM([Marketplace Fee Reversal Amount])",
+        "formula": "ZN(SUM([Merchandise Credit Amount] + [Shipping Credit Amount])) - ZN(SUM([Marketplace Fee Reversal Amount]))",
         "description": "Credits net of marketplace fees returned, in USD: merchandise plus shipping credits minus marketplace fee reversals, tax excluded."
       },
       {
@@ -94,7 +124,7 @@
       },
       {
         "name": "Net Marketplace Fee Rate",
-        "formula": "(SUM([Marketplace Fee Amount]) - SUM([Marketplace Fee Reversal Amount])) / (SUM(IF [Channel] = 'marketplace' THEN [Qty Invoiced] * [Unit Price] - [Discount Amount] END) + SUM(IF [Channel] = 'marketplace' THEN [Shipping Billed Amount] END))",
+        "formula": "(SUM([Marketplace Fee Amount]) - ZN(SUM([Marketplace Fee Reversal Amount]))) / (SUM(IF [Channel] = 'marketplace' THEN [Qty Invoiced] * [Unit Price] - [Discount Amount] END) + SUM(IF [Channel] = 'marketplace' THEN [Shipping Billed Amount] END))",
         "description": "Marketplace fees net of reversals over invoiced merchandise after discounts plus billed shipping on marketplace invoices, tax excluded. Reversals fall in their original invoice's dates."
       },
       {
@@ -111,6 +141,16 @@
         "name": "Sales Region (Current Map)",
         "formula": "CASE [State Code] WHEN 'AK' THEN 'R-WEST' WHEN 'CA' THEN 'R-WEST' WHEN 'HI' THEN 'R-WEST' WHEN 'OR' THEN 'R-WEST' WHEN 'WA' THEN 'R-WEST' WHEN 'AZ' THEN 'R-MOUNTAIN' WHEN 'CO' THEN 'R-MOUNTAIN' WHEN 'ID' THEN 'R-MOUNTAIN' WHEN 'MT' THEN 'R-MOUNTAIN' WHEN 'NM' THEN 'R-MOUNTAIN' WHEN 'NV' THEN 'R-MOUNTAIN' WHEN 'UT' THEN 'R-MOUNTAIN' WHEN 'WY' THEN 'R-MOUNTAIN' WHEN 'IA' THEN 'R-CENTRAL' WHEN 'IL' THEN 'R-CENTRAL' WHEN 'IN' THEN 'R-CENTRAL' WHEN 'KS' THEN 'R-CENTRAL' WHEN 'MN' THEN 'R-CENTRAL' WHEN 'MO' THEN 'R-CENTRAL' WHEN 'ND' THEN 'R-CENTRAL' WHEN 'NE' THEN 'R-CENTRAL' WHEN 'SD' THEN 'R-CENTRAL' WHEN 'WI' THEN 'R-CENTRAL' WHEN 'AL' THEN 'R-SOUTH' WHEN 'AR' THEN 'R-SOUTH' WHEN 'FL' THEN 'R-SOUTH' WHEN 'GA' THEN 'R-SOUTH' WHEN 'KY' THEN 'R-SOUTH' WHEN 'LA' THEN 'R-SOUTH' WHEN 'MS' THEN 'R-SOUTH' WHEN 'NC' THEN 'R-SOUTH' WHEN 'OK' THEN 'R-SOUTH' WHEN 'SC' THEN 'R-SOUTH' WHEN 'TN' THEN 'R-SOUTH' WHEN 'TX' THEN 'R-SOUTH' WHEN 'CT' THEN 'R-EAST' WHEN 'DC' THEN 'R-EAST' WHEN 'DE' THEN 'R-EAST' WHEN 'MA' THEN 'R-EAST' WHEN 'MD' THEN 'R-EAST' WHEN 'ME' THEN 'R-EAST' WHEN 'MI' THEN 'R-EAST' WHEN 'NH' THEN 'R-EAST' WHEN 'NJ' THEN 'R-EAST' WHEN 'NY' THEN 'R-EAST' WHEN 'OH' THEN 'R-EAST' WHEN 'PA' THEN 'R-EAST' WHEN 'RI' THEN 'R-EAST' WHEN 'VA' THEN 'R-EAST' WHEN 'VT' THEN 'R-EAST' WHEN 'WV' THEN 'R-EAST' END",
         "description": "Sales region looked up from State Code on the territory map in effect from 2025-01-01, the same map for every date. Use it to compare regions across years; Sales Region Id is the region stamped at posting. Credit memo amounts take the state of their original invoice."
+      },
+      {
+        "name": "Sales Target",
+        "formula": "SUM([Target Amount])",
+        "description": "Monthly sales targets from the annual plan, in USD, by sales region, channel and fiscal month. The source system does not record which revenue measure the targets are set on."
+      },
+      {
+        "name": "Order Target",
+        "formula": "SUM([Target Order Count])",
+        "description": "Monthly order-count targets from the annual plan, by sales region, channel and fiscal month."
       }
     ]
   },
@@ -196,7 +236,9 @@
     "parent_tables": [
       "orders",
       "order_lines",
-      "products"
+      "products",
+      "promotion_products",
+      "promotions"
     ],
     "root": "products",
     "relationships": [
@@ -219,9 +261,29 @@
             "Order Id"
           ]
         ]
+      },
+      {
+        "from": "products",
+        "to": "promotion_products",
+        "keys": [
+          [
+            "Product Id",
+            "Product Id"
+          ]
+        ]
+      },
+      {
+        "from": "promotion_products",
+        "to": "promotions",
+        "keys": [
+          [
+            "Promotion Id",
+            "Promotion Id"
+          ]
+        ]
       }
     ],
-    "datasource_description": "One row per order line (Order Line Id): one SKU in one order, with its order (Order Id) and product attributes, in all channels.",
+    "datasource_description": "One row per order line (Order Line Id): one SKU in one order, with its order (Order Id) and product attributes, in all channels; and one row per product-scoped promotion and product it covers (Promotion Id, Product Id), with the promotion's terms.",
     "calculated_fields": [
       {
         "name": "Demand",
@@ -257,6 +319,11 @@
         "name": "Order Lines",
         "formula": "COUNTD([Order Line Id])",
         "description": "Distinct order lines (one SKU in one order) in all channels, including lines later fully cancelled."
+      },
+      {
+        "name": "Promoted SKUs",
+        "formula": "COUNTD([Product Id (promotion_products.csv)])",
+        "description": "Distinct SKUs listed on product-scoped promotions. Order-scoped promotions list no products."
       }
     ]
   },
@@ -465,6 +532,367 @@
         "name": "Units Added to Cart",
         "formula": "SUM([Qty Added To Cart])",
         "description": "Units added to the cart in web and app sessions. Sessions without a cart add count 0 and have no Cart Added Date."
+      }
+    ]
+  },
+  "rpt_samplehyperstore__support": {
+    "parent_tables": [
+      "support_tickets",
+      "shipments"
+    ],
+    "root": "support_tickets",
+    "relationships": [
+      {
+        "from": "support_tickets",
+        "to": "shipments",
+        "keys": [
+          [
+            "Shipment Id",
+            "Shipment Id"
+          ]
+        ]
+      }
+    ],
+    "datasource_description": "One row per customer support case (Ticket Id), with the shipment the case is about (Shipment Id) when the agent identified one.",
+    "calculated_fields": [
+      {
+        "name": "Tickets",
+        "formula": "COUNTD([Ticket Id])",
+        "description": "Distinct support cases, in all categories and states (open or resolved)."
+      },
+      {
+        "name": "Resolved Tickets",
+        "formula": "COUNTD(IF NOT ISNULL([Resolved At]) THEN [Ticket Id] END)",
+        "description": "Cases with a resolution time by 2025-12-31."
+      },
+      {
+        "name": "Hours to First Response",
+        "formula": "AVG(DATEDIFF('minute', [Created At], [First Response At])) / 60",
+        "description": "Average hours from case creation to the first agent reply, over cases that have a reply."
+      },
+      {
+        "name": "Hours to Resolution",
+        "formula": "AVG(DATEDIFF('minute', [Created At], [Resolved At])) / 60",
+        "description": "Average hours from case creation to resolution, over resolved cases. Open cases are not included."
+      },
+      {
+        "name": "CSAT",
+        "formula": "AVG([Csat Score])",
+        "description": "Average post-case survey score (1-5) over cases the customer rated."
+      },
+      {
+        "name": "CSAT Response Rate",
+        "formula": "COUNT([Csat Score]) / COUNTD([Ticket Id])",
+        "description": "Share of cases with a survey answer."
+      },
+      {
+        "name": "Reopen Rate",
+        "formula": "COUNTD(IF [Reopened Count] > 0 THEN [Ticket Id] END) / COUNTD([Ticket Id])",
+        "description": "Share of cases reopened at least once."
+      }
+    ]
+  },
+  "rpt_samplehyperstore__inventory": {
+    "parent_tables": [
+      "inventory_daily",
+      "products"
+    ],
+    "root": "inventory_daily",
+    "relationships": [
+      {
+        "from": "inventory_daily",
+        "to": "products",
+        "keys": [
+          [
+            "Product Id",
+            "Product Id"
+          ]
+        ]
+      }
+    ],
+    "datasource_description": "One row per date, warehouse and SKU stocked there (Snapshot Date, Warehouse Id, Product Id): the end-of-day stock position and that day's unit movements, with product attributes.",
+    "calculated_fields": [
+      {
+        "name": "Stocked SKU-Days",
+        "formula": "COUNT([Snapshot Date])",
+        "description": "Rows of warehouse x SKU x day, including days with nothing on hand."
+      },
+      {
+        "name": "Stockout SKU-Days",
+        "formula": "SUM(IIF([Qty On Hand] <= 0, 1, 0))",
+        "description": "Warehouse x SKU x days that ended with no units on hand. On hand includes units on hold and units allocated to orders."
+      },
+      {
+        "name": "Stockout Rate",
+        "formula": "SUM(IIF([Qty On Hand] <= 0, 1, 0)) / COUNT([Snapshot Date])",
+        "description": "Stockout SKU-days divided by stocked SKU-days."
+      },
+      {
+        "name": "Average On Hand",
+        "formula": "SUM([Qty On Hand]) / COUNTD([Snapshot Date])",
+        "description": "End-of-day units on hand summed over the warehouses and SKUs shown, averaged over the days shown."
+      },
+      {
+        "name": "Net Stock Movement",
+        "formula": "SUM([Qty Received] - [Qty Shipped] + [Qty Restocked] + [Qty Adjusted])",
+        "description": "Units received plus restocked plus adjustments, minus units shipped, as recorded in the daily movements."
+      }
+    ]
+  },
+  "rpt_samplehyperstore__procurement": {
+    "parent_tables": [
+      "purchase_order_lines",
+      "purchase_orders",
+      "receipts",
+      "products",
+      "suppliers"
+    ],
+    "root": "purchase_order_lines",
+    "relationships": [
+      {
+        "from": "purchase_order_lines",
+        "to": "purchase_orders",
+        "keys": [
+          [
+            "Po Id",
+            "Po Id"
+          ]
+        ]
+      },
+      {
+        "from": "purchase_order_lines",
+        "to": "receipts",
+        "keys": [
+          [
+            "Po Line Id",
+            "Po Line Id"
+          ]
+        ]
+      },
+      {
+        "from": "purchase_order_lines",
+        "to": "products",
+        "keys": [
+          [
+            "Product Id",
+            "Product Id"
+          ]
+        ]
+      },
+      {
+        "from": "purchase_orders",
+        "to": "suppliers",
+        "keys": [
+          [
+            "Supplier Id",
+            "Supplier Id"
+          ]
+        ]
+      }
+    ],
+    "datasource_description": "One row per purchase order line (Po Line Id): one SKU on one purchase order, with its PO (Po Id: one supplier, one destination warehouse), the receipts delivered against it (Receipt Id), the supplier and product attributes. Purchasing history starts in 2022, a year before the other data sources; filter dates to 2023 or later to compare with sales or inventory.",
+    "calculated_fields": [
+      {
+        "name": "Units Ordered",
+        "formula": "SUM([Qty Ordered])",
+        "description": "Units on PO lines, before cancellations."
+      },
+      {
+        "name": "Units Received",
+        "formula": "SUM([Qty Received])",
+        "description": "Units counted at the dock on receipts, accepted or rejected."
+      },
+      {
+        "name": "Units Accepted",
+        "formula": "SUM([Qty Accepted])",
+        "description": "Received units that passed inspection and were put away."
+      },
+      {
+        "name": "Reject Rate",
+        "formula": "SUM([Qty Rejected]) / SUM([Qty Received])",
+        "description": "Share of received units that failed inspection."
+      },
+      {
+        "name": "Days Late vs Promise",
+        "formula": "AVG(DATEDIFF('day', [Promised Date], [Received Date]))",
+        "description": "Average days from the supplier's promised date to the dock date, per receipt; negative when early. Lines with no receipt are not included."
+      },
+      {
+        "name": "On-time Receipt Rate",
+        "formula": "SUM(IIF([Received Date] <= [Promised Date], 1, 0)) / COUNTD([Receipt Id])",
+        "description": "Share of receipts that arrived on or before the supplier's promised date."
+      },
+      {
+        "name": "Lead Time Days",
+        "formula": "AVG(DATEDIFF('day', [Po Date], [Received Date]))",
+        "description": "Average calendar days from PO date to dock date, per receipt."
+      },
+      {
+        "name": "Inbound Freight",
+        "formula": "SUM([Freight Amount])",
+        "description": "Inbound freight billed on the POs, in USD; counted once per PO."
+      }
+    ]
+  },
+  "rpt_samplehyperstore__marketing": {
+    "parent_tables": [
+      "campaigns",
+      "campaign_daily",
+      "promotions",
+      "web_sessions"
+    ],
+    "root": "campaigns",
+    "relationships": [
+      {
+        "from": "campaigns",
+        "to": "campaign_daily",
+        "keys": [
+          [
+            "Campaign Id",
+            "Campaign Id"
+          ]
+        ]
+      },
+      {
+        "from": "campaigns",
+        "to": "promotions",
+        "keys": [
+          [
+            "Promotion Id",
+            "Promotion Id"
+          ]
+        ]
+      },
+      {
+        "from": "campaigns",
+        "to": "web_sessions",
+        "keys": [
+          [
+            "Campaign Id",
+            "Campaign Id"
+          ]
+        ]
+      }
+    ],
+    "datasource_description": "One row per campaign (Campaign Id), with its daily platform reports (Campaign Id, Report Date), the promotion it advertises (Promotion Id) and the web and app sessions stamped with the campaign (Session Id). Platform reports are dated by Report Date and sessions by Session Start Date.",
+    "calculated_fields": [
+      {
+        "name": "Spend",
+        "formula": "SUM([Spend Amount])",
+        "description": "Cost billed by the ad platforms, in USD, by Report Date."
+      },
+      {
+        "name": "Platform Conversion Value",
+        "formula": "SUM([Platform Conversion Value Amount])",
+        "description": "Purchase value the platforms attribute to the campaigns under their own attribution windows, in USD (order totals incl. tax and shipping), by Report Date."
+      },
+      {
+        "name": "Platform ROAS",
+        "formula": "SUM([Platform Conversion Value Amount]) / SUM([Spend Amount])",
+        "description": "Platform-reported conversion value per dollar of spend."
+      },
+      {
+        "name": "CTR",
+        "formula": "SUM([Clicks]) / SUM([Impressions])",
+        "description": "Clicks per impression, as reported by the platforms. Email and push report no impressions."
+      },
+      {
+        "name": "Email Open Rate",
+        "formula": "SUM([Emails Opened]) / SUM([Emails Delivered])",
+        "description": "Unique opens per delivered message, email and push campaigns."
+      },
+      {
+        "name": "Sessions",
+        "formula": "COUNTD(IF NOT ISNULL([Campaign Id (web_sessions.csv)]) THEN [Session Id] END)",
+        "description": "Web and app sessions stamped with the campaign, by Session Start Date."
+      },
+      {
+        "name": "Site Orders",
+        "formula": "COUNTD(IF NOT ISNULL([Campaign Id (web_sessions.csv)]) THEN [Order Id] END)",
+        "description": "Orders placed in those sessions, as recorded by the site."
+      },
+      {
+        "name": "Site Tracked Revenue",
+        "formula": "SUM(IF NOT ISNULL([Campaign Id (web_sessions.csv)]) THEN [Tracked Order Amount] END)",
+        "description": "Order amount the site analytics tag recorded in those sessions, in USD."
+      },
+      {
+        "name": "Cost per Session",
+        "formula": "SUM([Spend Amount]) / COUNTD(IF NOT ISNULL([Campaign Id (web_sessions.csv)]) THEN [Session Id] END)",
+        "description": "Spend divided by sessions stamped with the campaign."
+      },
+      {
+        "name": "Cost per Site Order",
+        "formula": "SUM([Spend Amount]) / COUNTD(IF NOT ISNULL([Campaign Id (web_sessions.csv)]) THEN [Order Id] END)",
+        "description": "Spend divided by orders placed in sessions stamped with the campaign."
+      }
+    ]
+  },
+  "rpt_samplehyperstore__customers": {
+    "parent_tables": [
+      "customers",
+      "orders",
+      "web_sessions"
+    ],
+    "root": "customers",
+    "relationships": [
+      {
+        "from": "customers",
+        "to": "orders",
+        "keys": [
+          [
+            "Customer Id",
+            "Customer Id"
+          ]
+        ]
+      },
+      {
+        "from": "customers",
+        "to": "web_sessions",
+        "keys": [
+          [
+            "Customer Id",
+            "Customer Id"
+          ]
+        ]
+      }
+    ],
+    "datasource_description": "One row per customer record (Customer Id), with the customer's orders (Order Id) and the web and app sessions linked to the customer (Session Id).",
+    "calculated_fields": [
+      {
+        "name": "Customers",
+        "formula": "COUNTD([Customer Id])",
+        "description": "Distinct customer records. A marketplace buyer has a record per marketplace handle."
+      },
+      {
+        "name": "Ordering Customers",
+        "formula": "COUNTD([Customer Id (orders.csv)])",
+        "description": "Distinct customer records with at least one order."
+      },
+      {
+        "name": "Orders",
+        "formula": "COUNTD([Order Id])",
+        "description": "Distinct orders of the customers, in all channels."
+      },
+      {
+        "name": "Repeat Customers",
+        "formula": "COUNTD(IF {FIXED [Customer Id] : COUNTD([Order Id])} >= 2 THEN [Customer Id] END)",
+        "description": "Customer records with two or more orders over the whole data; filters on dates do not change the order count."
+      },
+      {
+        "name": "Repeat Customer Rate",
+        "formula": "COUNTD(IF {FIXED [Customer Id] : COUNTD([Order Id])} >= 2 THEN [Customer Id] END) / COUNTD(IF {FIXED [Customer Id] : COUNTD([Order Id])} >= 1 THEN [Customer Id] END)",
+        "description": "Repeat customers divided by customer records with at least one order, both over the whole data."
+      },
+      {
+        "name": "Site Sessions",
+        "formula": "COUNTD([Session Id (web_sessions.csv)])",
+        "description": "Web and app sessions linked to the customers."
+      },
+      {
+        "name": "Customers with Site Sessions",
+        "formula": "COUNTD([Customer Id (web_sessions.csv)])",
+        "description": "Distinct customer records with at least one linked web or app session."
       }
     ]
   }
