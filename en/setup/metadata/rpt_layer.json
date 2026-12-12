@@ -74,7 +74,7 @@
     "calculated_fields": [
       {
         "name": "Revenue",
-        "formula": "SUM([Qty Invoiced] * [Unit Price] - [Discount Amount]) - SUM([Merchandise Credit Amount]) - SUM([Marketplace Fee Amount]) + SUM([Marketplace Fee Reversal Amount])",
+        "formula": "SUM([Qty Invoiced] * [Unit Price] - [Discount Amount]) - ZN(SUM([Merchandise Credit Amount])) - SUM([Marketplace Fee Amount]) + ZN(SUM([Marketplace Fee Reversal Amount]))",
         "description": "Net revenue in USD: invoiced merchandise after discounts, minus merchandise credits and marketplace fees, plus fee reversals; excl. tax and shipping. Credits fall in their original invoice's dates."
       },
       {
@@ -84,7 +84,7 @@
       },
       {
         "name": "Units",
-        "formula": "SUM([Qty Invoiced]) - SUM([Qty Credited])",
+        "formula": "SUM([Qty Invoiced]) - ZN(SUM([Qty Credited]))",
         "description": "Units invoiced minus units credited; credits fall in their original invoice's dates. Only return memos credit units; other memo types do not reduce it."
       },
       {
@@ -104,17 +104,17 @@
       },
       {
         "name": "Return Rate",
-        "formula": "SUM([Qty Credited]) / SUM([Qty Invoiced])",
+        "formula": "ZN(SUM([Qty Credited])) / SUM([Qty Invoiced])",
         "description": "Ratio of units credited on return memos to units invoiced; credits fall in their original invoice's dates. Returns not yet credited are not counted."
       },
       {
         "name": "Credits",
-        "formula": "SUM([Merchandise Credit Amount] + [Shipping Credit Amount])",
+        "formula": "ZN(SUM([Merchandise Credit Amount] + [Shipping Credit Amount]))",
         "description": "Revenue reversed by credit memos in USD: merchandise plus shipping credits of all memo types, tax excluded. Order-level credits are spread over the lines of one invoice."
       },
       {
         "name": "Net Refund Cost",
-        "formula": "SUM([Merchandise Credit Amount] + [Shipping Credit Amount]) - SUM([Marketplace Fee Reversal Amount])",
+        "formula": "ZN(SUM([Merchandise Credit Amount] + [Shipping Credit Amount])) - ZN(SUM([Marketplace Fee Reversal Amount]))",
         "description": "Credits net of marketplace fees returned, in USD: merchandise plus shipping credits minus marketplace fee reversals, tax excluded."
       },
       {
@@ -124,7 +124,7 @@
       },
       {
         "name": "Net Marketplace Fee Rate",
-        "formula": "(SUM([Marketplace Fee Amount]) - SUM([Marketplace Fee Reversal Amount])) / (SUM(IF [Channel] = 'marketplace' THEN [Qty Invoiced] * [Unit Price] - [Discount Amount] END) + SUM(IF [Channel] = 'marketplace' THEN [Shipping Billed Amount] END))",
+        "formula": "(SUM([Marketplace Fee Amount]) - ZN(SUM([Marketplace Fee Reversal Amount]))) / (SUM(IF [Channel] = 'marketplace' THEN [Qty Invoiced] * [Unit Price] - [Discount Amount] END) + SUM(IF [Channel] = 'marketplace' THEN [Shipping Billed Amount] END))",
         "description": "Marketplace fees net of reversals over invoiced merchandise after discounts plus billed shipping on marketplace invoices, tax excluded. Reversals fall in their original invoice's dates."
       },
       {
