@@ -5,7 +5,9 @@
       "invoices",
       "invoice_lines",
       "credit_memos",
-      "products"
+      "products",
+      "sales_targets",
+      "orders"
     ],
     "root": "invoices",
     "relationships": [
@@ -36,6 +38,34 @@
           [
             "請求明細ID",
             "請求明細ID"
+          ]
+        ]
+      },
+      {
+        "from": "invoices",
+        "to": "sales_targets",
+        "keys": [
+          [
+            "営業地域ID",
+            "営業地域ID"
+          ],
+          [
+            "チャネル",
+            "チャネル"
+          ],
+          [
+            "会計月",
+            "会計月"
+          ]
+        ]
+      },
+      {
+        "from": "invoices",
+        "to": "orders",
+        "keys": [
+          [
+            "注文ID",
+            "注文ID"
           ]
         ]
       }
@@ -111,6 +141,16 @@
         "name": "営業地域（現行の区割り）",
         "formula": "CASE [州コード] WHEN 'AK' THEN 'R-WEST' WHEN 'CA' THEN 'R-WEST' WHEN 'HI' THEN 'R-WEST' WHEN 'OR' THEN 'R-WEST' WHEN 'WA' THEN 'R-WEST' WHEN 'AZ' THEN 'R-MOUNTAIN' WHEN 'CO' THEN 'R-MOUNTAIN' WHEN 'ID' THEN 'R-MOUNTAIN' WHEN 'MT' THEN 'R-MOUNTAIN' WHEN 'NM' THEN 'R-MOUNTAIN' WHEN 'NV' THEN 'R-MOUNTAIN' WHEN 'UT' THEN 'R-MOUNTAIN' WHEN 'WY' THEN 'R-MOUNTAIN' WHEN 'IA' THEN 'R-CENTRAL' WHEN 'IL' THEN 'R-CENTRAL' WHEN 'IN' THEN 'R-CENTRAL' WHEN 'KS' THEN 'R-CENTRAL' WHEN 'MN' THEN 'R-CENTRAL' WHEN 'MO' THEN 'R-CENTRAL' WHEN 'ND' THEN 'R-CENTRAL' WHEN 'NE' THEN 'R-CENTRAL' WHEN 'SD' THEN 'R-CENTRAL' WHEN 'WI' THEN 'R-CENTRAL' WHEN 'AL' THEN 'R-SOUTH' WHEN 'AR' THEN 'R-SOUTH' WHEN 'FL' THEN 'R-SOUTH' WHEN 'GA' THEN 'R-SOUTH' WHEN 'KY' THEN 'R-SOUTH' WHEN 'LA' THEN 'R-SOUTH' WHEN 'MS' THEN 'R-SOUTH' WHEN 'NC' THEN 'R-SOUTH' WHEN 'OK' THEN 'R-SOUTH' WHEN 'SC' THEN 'R-SOUTH' WHEN 'TN' THEN 'R-SOUTH' WHEN 'TX' THEN 'R-SOUTH' WHEN 'CT' THEN 'R-EAST' WHEN 'DC' THEN 'R-EAST' WHEN 'DE' THEN 'R-EAST' WHEN 'MA' THEN 'R-EAST' WHEN 'MD' THEN 'R-EAST' WHEN 'ME' THEN 'R-EAST' WHEN 'MI' THEN 'R-EAST' WHEN 'NH' THEN 'R-EAST' WHEN 'NJ' THEN 'R-EAST' WHEN 'NY' THEN 'R-EAST' WHEN 'OH' THEN 'R-EAST' WHEN 'PA' THEN 'R-EAST' WHEN 'RI' THEN 'R-EAST' WHEN 'VA' THEN 'R-EAST' WHEN 'VT' THEN 'R-EAST' WHEN 'WV' THEN 'R-EAST' END",
         "description": "2025-01-01 以降のテリトリー表で、州コードから引いた営業地域。日付にかかわらず同じ区割りで返す。年をまたいで地域を比べるときに使う。計上時の地域は営業地域ID。クレジットメモの額は、元の請求書の州で引く。"
+      },
+      {
+        "name": "売上目標",
+        "formula": "SUM([目標金額])",
+        "description": "年間計画の月次の売上目標（USD）。営業地域、チャネル、会計月ごと。目標がどの売上を基準にしているかは、元のシステムに記録がない。"
+      },
+      {
+        "name": "注文数目標",
+        "formula": "SUM([目標注文数])",
+        "description": "年間計画の月次の注文数目標。営業地域、チャネル、会計月ごと。"
       }
     ]
   },
@@ -196,7 +236,9 @@
     "parent_tables": [
       "orders",
       "order_lines",
-      "products"
+      "products",
+      "promotion_products",
+      "promotions"
     ],
     "root": "products",
     "relationships": [
@@ -219,9 +261,29 @@
             "注文ID"
           ]
         ]
+      },
+      {
+        "from": "products",
+        "to": "promotion_products",
+        "keys": [
+          [
+            "商品ID",
+            "商品ID"
+          ]
+        ]
+      },
+      {
+        "from": "promotion_products",
+        "to": "promotions",
+        "keys": [
+          [
+            "販促ID",
+            "販促ID"
+          ]
+        ]
       }
     ],
-    "datasource_description": "注文明細（注文明細ID）ごとに1行: 1つの注文の1つの SKU。その注文（注文ID）と商品属性を持つ。すべてのチャネル。",
+    "datasource_description": "注文明細（注文明細ID）ごとに1行: すべてのチャネルの、1つの注文の1つの SKU。注文（注文ID）と商品の属性を持つ。加えて、商品対象の販促とその対象の商品ごとに1行（販促ID、商品ID）。販促の条件を持つ。",
     "calculated_fields": [
       {
         "name": "需要額",
@@ -257,6 +319,11 @@
         "name": "注文明細数",
         "formula": "COUNTD([注文明細ID])",
         "description": "すべてのチャネルの注文明細（1つの注文の1つの SKU）の重複なし件数。後に全量キャンセルされた明細も含む。"
+      },
+      {
+        "name": "販促対象SKU数",
+        "formula": "COUNTD([商品ID (promotion_products.csv)])",
+        "description": "商品対象の販促に載った SKU の重複なし件数。注文対象の販促は商品を持たない。"
       }
     ]
   },
@@ -465,6 +532,367 @@
         "name": "カート投入数量",
         "formula": "SUM([カート追加数量])",
         "description": "Web とアプリのセッションでカートに追加された数量。カートへの追加がないセッションは 0 で、カート追加日を持たない。"
+      }
+    ]
+  },
+  "rpt_samplehyperstore__support": {
+    "parent_tables": [
+      "support_tickets",
+      "shipments"
+    ],
+    "root": "support_tickets",
+    "relationships": [
+      {
+        "from": "support_tickets",
+        "to": "shipments",
+        "keys": [
+          [
+            "出荷ID",
+            "出荷ID"
+          ]
+        ]
+      }
+    ],
+    "datasource_description": "カスタマーサポートの案件（チケットID）ごとに1行。担当者が特定した場合は、案件の対象の出荷（出荷ID）を持つ。",
+    "calculated_fields": [
+      {
+        "name": "チケット数",
+        "formula": "COUNTD([チケットID])",
+        "description": "すべてのカテゴリと状態（未解決・解決済み）のサポート案件の重複なし件数。"
+      },
+      {
+        "name": "解決済みチケット数",
+        "formula": "COUNTD(IF NOT ISNULL([解決日時]) THEN [チケットID] END)",
+        "description": "2025-12-31 までに解決日時を持つ案件の件数。"
+      },
+      {
+        "name": "初回応答までの時間",
+        "formula": "AVG(DATEDIFF('minute', [作成日時], [初回応答日時])) / 60",
+        "description": "返信のある案件での、作成から担当者の最初の返信までの平均時間。"
+      },
+      {
+        "name": "解決までの時間",
+        "formula": "AVG(DATEDIFF('minute', [作成日時], [解決日時])) / 60",
+        "description": "解決済みの案件での、作成から解決までの平均時間。未解決の案件は含まない。"
+      },
+      {
+        "name": "CSAT",
+        "formula": "AVG([CSATスコア])",
+        "description": "顧客が回答した案件での、事後アンケートのスコア（1-5）の平均。"
+      },
+      {
+        "name": "CSAT回答率",
+        "formula": "COUNT([CSATスコア]) / COUNTD([チケットID])",
+        "description": "アンケートの回答がある案件の割合。"
+      },
+      {
+        "name": "再オープン率",
+        "formula": "COUNTD(IF [再オープン回数] > 0 THEN [チケットID] END) / COUNTD([チケットID])",
+        "description": "1回以上再オープンされた案件の割合。"
+      }
+    ]
+  },
+  "rpt_samplehyperstore__inventory": {
+    "parent_tables": [
+      "products",
+      "inventory_daily"
+    ],
+    "root": "products",
+    "relationships": [
+      {
+        "from": "products",
+        "to": "inventory_daily",
+        "keys": [
+          [
+            "商品ID",
+            "商品ID"
+          ]
+        ]
+      }
+    ],
+    "datasource_description": "日付、倉庫、そこに置く SKU ごとに1行（スナップショット日、倉庫ID、商品ID）: 終業時点の在庫とその日の数量の動き。商品の属性を持つ。",
+    "calculated_fields": [
+      {
+        "name": "在庫管理SKU日数",
+        "formula": "COUNT([スナップショット日])",
+        "description": "倉庫 × SKU × 日の行数。手持在庫が 0 の日を含む。"
+      },
+      {
+        "name": "欠品SKU日数",
+        "formula": "SUM(IIF([手持在庫数量] <= 0, 1, 0))",
+        "description": "終業時点の手持在庫が 0 だった倉庫 × SKU × 日の数。手持在庫には保留中と注文に引き当てた数量を含む。"
+      },
+      {
+        "name": "欠品率",
+        "formula": "SUM(IIF([手持在庫数量] <= 0, 1, 0)) / COUNT([スナップショット日])",
+        "description": "欠品SKU日数を在庫管理SKU日数で割った値。"
+      },
+      {
+        "name": "平均手持在庫数量",
+        "formula": "SUM([手持在庫数量]) / COUNTD([スナップショット日])",
+        "description": "表示した倉庫と SKU の終業時点の手持在庫を合計し、表示した日数で平均した数量。"
+      },
+      {
+        "name": "在庫の正味増減",
+        "formula": "SUM([受領数量] - [出荷数量] + [再入庫数量] + [調整数量])",
+        "description": "日々の動きに記録された、受領・再入庫・調整の数量から出荷数量を引いた数量。"
+      }
+    ]
+  },
+  "rpt_samplehyperstore__procurement": {
+    "parent_tables": [
+      "purchase_order_lines",
+      "purchase_orders",
+      "receipts",
+      "products",
+      "suppliers"
+    ],
+    "root": "purchase_order_lines",
+    "relationships": [
+      {
+        "from": "purchase_order_lines",
+        "to": "purchase_orders",
+        "keys": [
+          [
+            "発注ID",
+            "発注ID"
+          ]
+        ]
+      },
+      {
+        "from": "purchase_order_lines",
+        "to": "receipts",
+        "keys": [
+          [
+            "発注明細ID",
+            "発注明細ID"
+          ]
+        ]
+      },
+      {
+        "from": "purchase_order_lines",
+        "to": "products",
+        "keys": [
+          [
+            "商品ID",
+            "商品ID"
+          ]
+        ]
+      },
+      {
+        "from": "purchase_orders",
+        "to": "suppliers",
+        "keys": [
+          [
+            "仕入先ID",
+            "仕入先ID"
+          ]
+        ]
+      }
+    ],
+    "datasource_description": "発注明細（発注明細ID）ごとに1行: 1つの発注の1つの SKU。発注（発注ID: 1つの仕入先、1つの納品先倉庫）、明細に対する入荷（入荷ID）、仕入先と商品の属性を持つ。",
+    "calculated_fields": [
+      {
+        "name": "発注数量合計",
+        "formula": "SUM([注文数量])",
+        "description": "発注明細の数量。キャンセル前。"
+      },
+      {
+        "name": "受領数量合計",
+        "formula": "SUM([受領数量])",
+        "description": "入荷でドックで数えた数量。合格・不合格の両方を含む。"
+      },
+      {
+        "name": "合格数量合計",
+        "formula": "SUM([合格数量])",
+        "description": "受領した数量のうち、検品に合格して棚入れした数量。"
+      },
+      {
+        "name": "不合格率",
+        "formula": "SUM([不合格数量]) / SUM([受領数量])",
+        "description": "受領した数量のうち、検品で不合格になった割合。"
+      },
+      {
+        "name": "納期回答日からの遅れ日数",
+        "formula": "AVG(DATEDIFF('day', [納期回答日], [受領日]))",
+        "description": "入荷ごとの、仕入先が確約した到着日からドック到着日までの平均日数。早ければ負。入荷のない明細は含まない。"
+      },
+      {
+        "name": "納期どおり入荷率",
+        "formula": "SUM(IIF([受領日] <= [納期回答日], 1, 0)) / COUNTD([入荷ID])",
+        "description": "仕入先が確約した到着日までに着いた入荷の割合。"
+      },
+      {
+        "name": "リードタイム日数",
+        "formula": "AVG(DATEDIFF('day', [発注日], [受領日]))",
+        "description": "入荷ごとの、発注日からドック到着日までの平均暦日数。"
+      },
+      {
+        "name": "仕入運賃",
+        "formula": "SUM([仕入運賃額])",
+        "description": "発注に請求された仕入運賃（USD）。発注ごとに1回数える。"
+      }
+    ]
+  },
+  "rpt_samplehyperstore__marketing": {
+    "parent_tables": [
+      "campaigns",
+      "campaign_daily",
+      "promotions",
+      "web_sessions"
+    ],
+    "root": "campaigns",
+    "relationships": [
+      {
+        "from": "campaigns",
+        "to": "campaign_daily",
+        "keys": [
+          [
+            "キャンペーンID",
+            "キャンペーンID"
+          ]
+        ]
+      },
+      {
+        "from": "campaigns",
+        "to": "promotions",
+        "keys": [
+          [
+            "販促ID",
+            "販促ID"
+          ]
+        ]
+      },
+      {
+        "from": "campaigns",
+        "to": "web_sessions",
+        "keys": [
+          [
+            "キャンペーンID",
+            "キャンペーンID"
+          ]
+        ]
+      }
+    ],
+    "datasource_description": "キャンペーン（キャンペーンID）ごとに1行。日次のプラットフォームの報告（キャンペーンID、レポート日）、告知する販促（販促ID）、キャンペーンが付いた Web とアプリのセッション（セッションID）を持つ。プラットフォームの報告はレポート日、セッションはセッション開始日で日付が付く。",
+    "calculated_fields": [
+      {
+        "name": "広告費",
+        "formula": "SUM([広告費額])",
+        "description": "広告プラットフォームが請求したコスト（USD）。レポート日で計上する。"
+      },
+      {
+        "name": "媒体コンバージョン額合計",
+        "formula": "SUM([媒体コンバージョン額])",
+        "description": "プラットフォームが自身のアトリビューション期間でキャンペーンに帰属させた購入金額（USD、税と送料を含む注文合計）。レポート日で計上する。"
+      },
+      {
+        "name": "媒体ROAS",
+        "formula": "SUM([媒体コンバージョン額]) / SUM([広告費額])",
+        "description": "広告費1ドルあたりの、プラットフォームが報告したコンバージョン金額。"
+      },
+      {
+        "name": "クリック率",
+        "formula": "SUM([クリック数]) / SUM([インプレッション数])",
+        "description": "プラットフォームが報告したインプレッションあたりのクリック。メールとプッシュはインプレッションを報告しない。"
+      },
+      {
+        "name": "メール開封率",
+        "formula": "SUM([開封数]) / SUM([配信数])",
+        "description": "メールとプッシュのキャンペーンでの、配信されたメッセージあたりのユニーク開封。"
+      },
+      {
+        "name": "セッション数",
+        "formula": "COUNTD([セッションID])",
+        "description": "キャンペーンが付いた Web とアプリのセッション。セッション開始日で計上する。"
+      },
+      {
+        "name": "サイト注文数",
+        "formula": "COUNTD([注文ID])",
+        "description": "それらのセッションで行われた注文（サイトの記録）。"
+      },
+      {
+        "name": "サイト計測売上",
+        "formula": "SUM([計測注文額])",
+        "description": "それらのセッションでサイトの計測タグが記録した注文額（USD）。"
+      },
+      {
+        "name": "セッション単価",
+        "formula": "SUM([広告費額]) / COUNTD([セッションID])",
+        "description": "広告費を、キャンペーンが付いたセッション数で割った値。"
+      },
+      {
+        "name": "サイト注文単価",
+        "formula": "SUM([広告費額]) / COUNTD([注文ID])",
+        "description": "広告費を、キャンペーンが付いたセッションでの注文数で割った値。"
+      }
+    ]
+  },
+  "rpt_samplehyperstore__customers": {
+    "parent_tables": [
+      "customers",
+      "orders",
+      "web_sessions"
+    ],
+    "root": "customers",
+    "relationships": [
+      {
+        "from": "customers",
+        "to": "orders",
+        "keys": [
+          [
+            "顧客ID",
+            "顧客ID"
+          ]
+        ]
+      },
+      {
+        "from": "customers",
+        "to": "web_sessions",
+        "keys": [
+          [
+            "顧客ID",
+            "顧客ID"
+          ]
+        ]
+      }
+    ],
+    "datasource_description": "顧客レコード（顧客ID）ごとに1行。顧客の注文（注文ID）と、顧客に結び付いた Web とアプリのセッション（セッションID）を持つ。",
+    "calculated_fields": [
+      {
+        "name": "顧客数",
+        "formula": "COUNTD([顧客ID])",
+        "description": "顧客レコードの重複なし件数。マーケットプレイスの購入者はハンドルごとにレコードを持つ。"
+      },
+      {
+        "name": "注文顧客数",
+        "formula": "COUNTD([顧客ID (orders.csv)])",
+        "description": "1件以上の注文がある顧客レコードの重複なし件数。"
+      },
+      {
+        "name": "注文数",
+        "formula": "COUNTD([注文ID])",
+        "description": "顧客の注文の重複なし件数。すべてのチャネル。"
+      },
+      {
+        "name": "リピート顧客数",
+        "formula": "COUNTD(IF {FIXED [顧客ID] : COUNTD([注文ID])} >= 2 THEN [顧客ID] END)",
+        "description": "データ全期間で2件以上の注文がある顧客レコードの数。日付のフィルタは注文数の数え方を変えない。"
+      },
+      {
+        "name": "リピート顧客率",
+        "formula": "COUNTD(IF {FIXED [顧客ID] : COUNTD([注文ID])} >= 2 THEN [顧客ID] END) / COUNTD(IF {FIXED [顧客ID] : COUNTD([注文ID])} >= 1 THEN [顧客ID] END)",
+        "description": "リピート顧客数を、1件以上の注文がある顧客レコードの数で割った値。どちらもデータ全期間で数える。"
+      },
+      {
+        "name": "サイトセッション数",
+        "formula": "COUNTD([セッションID (web_sessions.csv)])",
+        "description": "顧客に結び付いた Web とアプリのセッション数。"
+      },
+      {
+        "name": "サイト訪問顧客数",
+        "formula": "COUNTD([顧客ID (web_sessions.csv)])",
+        "description": "Web またはアプリのセッションが1件以上結び付いた顧客レコードの重複なし件数。"
       }
     ]
   }
