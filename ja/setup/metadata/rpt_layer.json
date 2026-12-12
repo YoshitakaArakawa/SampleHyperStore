@@ -803,27 +803,27 @@
       },
       {
         "name": "セッション数",
-        "formula": "COUNTD([セッションID])",
+        "formula": "COUNTD(IF NOT ISNULL([キャンペーンID (web_sessions.csv)]) THEN [セッションID] END)",
         "description": "キャンペーンが付いた Web とアプリのセッション。セッション開始日で計上する。"
       },
       {
         "name": "サイト注文数",
-        "formula": "COUNTD([注文ID])",
+        "formula": "COUNTD(IF NOT ISNULL([キャンペーンID (web_sessions.csv)]) THEN [注文ID] END)",
         "description": "それらのセッションで行われた注文（サイトの記録）。"
       },
       {
         "name": "サイト計測売上",
-        "formula": "SUM([計測注文額])",
+        "formula": "SUM(IF NOT ISNULL([キャンペーンID (web_sessions.csv)]) THEN [計測注文額] END)",
         "description": "それらのセッションでサイトの計測タグが記録した注文額（USD）。"
       },
       {
         "name": "セッション単価",
-        "formula": "SUM([広告費額]) / COUNTD([セッションID])",
+        "formula": "SUM([広告費額]) / COUNTD(IF NOT ISNULL([キャンペーンID (web_sessions.csv)]) THEN [セッションID] END)",
         "description": "広告費を、キャンペーンが付いたセッション数で割った値。"
       },
       {
         "name": "サイト注文単価",
-        "formula": "SUM([広告費額]) / COUNTD([注文ID])",
+        "formula": "SUM([広告費額]) / COUNTD(IF NOT ISNULL([キャンペーンID (web_sessions.csv)]) THEN [注文ID] END)",
         "description": "広告費を、キャンペーンが付いたセッションでの注文数で割った値。"
       }
     ]

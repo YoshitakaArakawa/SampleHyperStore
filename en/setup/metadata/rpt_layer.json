@@ -803,27 +803,27 @@
       },
       {
         "name": "Sessions",
-        "formula": "COUNTD([Session Id])",
+        "formula": "COUNTD(IF NOT ISNULL([Campaign Id (web_sessions.csv)]) THEN [Session Id] END)",
         "description": "Web and app sessions stamped with the campaign, by Session Start Date."
       },
       {
         "name": "Site Orders",
-        "formula": "COUNTD([Order Id])",
+        "formula": "COUNTD(IF NOT ISNULL([Campaign Id (web_sessions.csv)]) THEN [Order Id] END)",
         "description": "Orders placed in those sessions, as recorded by the site."
       },
       {
         "name": "Site Tracked Revenue",
-        "formula": "SUM([Tracked Order Amount])",
+        "formula": "SUM(IF NOT ISNULL([Campaign Id (web_sessions.csv)]) THEN [Tracked Order Amount] END)",
         "description": "Order amount the site analytics tag recorded in those sessions, in USD."
       },
       {
         "name": "Cost per Session",
-        "formula": "SUM([Spend Amount]) / COUNTD([Session Id])",
+        "formula": "SUM([Spend Amount]) / COUNTD(IF NOT ISNULL([Campaign Id (web_sessions.csv)]) THEN [Session Id] END)",
         "description": "Spend divided by sessions stamped with the campaign."
       },
       {
         "name": "Cost per Site Order",
-        "formula": "SUM([Spend Amount]) / COUNTD([Order Id])",
+        "formula": "SUM([Spend Amount]) / COUNTD(IF NOT ISNULL([Campaign Id (web_sessions.csv)]) THEN [Order Id] END)",
         "description": "Spend divided by orders placed in sessions stamped with the campaign."
       }
     ]
