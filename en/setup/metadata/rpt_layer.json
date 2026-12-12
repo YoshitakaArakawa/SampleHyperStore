@@ -690,7 +690,7 @@
         ]
       }
     ],
-    "datasource_description": "One row per purchase order line (Po Line Id): one SKU on one purchase order, with its PO (Po Id: one supplier, one destination warehouse), the receipts delivered against it (Receipt Id), the supplier and product attributes.",
+    "datasource_description": "One row per purchase order line (Po Line Id): one SKU on one purchase order, with its PO (Po Id: one supplier, one destination warehouse), the receipts delivered against it (Receipt Id), the supplier and product attributes. Purchasing history starts in 2022, a year before the other data sources; filter dates to 2023 or later to compare with sales or inventory.",
     "calculated_fields": [
       {
         "name": "Units Ordered",

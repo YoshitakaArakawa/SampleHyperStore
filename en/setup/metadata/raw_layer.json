@@ -443,7 +443,7 @@
   },
   "purchase_orders": {
     "datasource_name": "SampleHyperStore - purchase_orders",
-    "datasource_description": "One row per purchase order (Po Id): one supplier and one destination warehouse, with the issue date, type, inbound transport mode, the freight actually billed and the status at the end of the data.",
+    "datasource_description": "One row per purchase order (Po Id): one supplier and one destination warehouse, with the issue date, type, inbound transport mode, the freight actually billed and the status at the end of the data. Purchase orders start on 2022-01-01, a year before the other tables, so that the stock on hand and the orders still open at the start of 2023 trace back to them; filter Po Date to 2023 or later to compare with sales.",
     "columns": {
       "Po Id": "Purchase order identifier (PO-...).",
       "Supplier Id": "Supplier the PO was issued to (SUP-...).",
@@ -460,7 +460,7 @@
   },
   "purchase_order_lines": {
     "datasource_name": "SampleHyperStore - purchase_order_lines",
-    "datasource_description": "One row per purchase order line (Po Line Id): one SKU on one PO, with the ordered and cancelled units, the negotiated unit cost, and the arrival dates the buyer requested and the supplier promised.",
+    "datasource_description": "One row per purchase order line (Po Line Id): one SKU on one PO, with the ordered and cancelled units, the negotiated unit cost, and the arrival dates the buyer requested and the supplier promised. Lines start in 2022 with their purchase orders, a year before the other tables; lines still open at the end of the data can have requested and promised dates in 2026.",
     "columns": {
       "Po Line Id": "PO line identifier (POL-...).",
       "Po Id": "Purchase order of the line (PO-...).",
@@ -479,7 +479,7 @@
   },
   "receipts": {
     "datasource_name": "SampleHyperStore - receipts",
-    "datasource_description": "One row per receipt (Receipt Id): one physical delivery against one purchase order line, with the dock date, put-away date, inspection result and supplier lot. A line delivered in parts has several receipts.",
+    "datasource_description": "One row per receipt (Receipt Id): one physical delivery against one purchase order line, with the dock date, put-away date, inspection result and supplier lot. A line delivered in parts has several receipts. Receipts start in 2022, a year before the other tables: they built the stock on hand at the start of 2023. Filter Received Date to 2023 or later to compare with inventory and sales.",
     "columns": {
       "Receipt Id": "Receipt identifier (RCV-...).",
       "Po Line Id": "PO line received against (POL-...).",
