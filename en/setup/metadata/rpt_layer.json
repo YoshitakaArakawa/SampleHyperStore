@@ -594,14 +594,14 @@
   },
   "rpt_samplehyperstore__inventory": {
     "parent_tables": [
-      "products",
-      "inventory_daily"
+      "inventory_daily",
+      "products"
     ],
-    "root": "products",
+    "root": "inventory_daily",
     "relationships": [
       {
-        "from": "products",
-        "to": "inventory_daily",
+        "from": "inventory_daily",
+        "to": "products",
         "keys": [
           [
             "Product Id",

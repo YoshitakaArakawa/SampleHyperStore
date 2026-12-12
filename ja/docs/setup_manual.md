@@ -118,7 +118,7 @@ python scripts/publish_raw.py --project "<raw のパス>" --data ../../ja
 | rpt_samplehyperstore__returns_refunds | returns | returns →（商品ID）products。returns →（返品ID）refunds |
 | rpt_samplehyperstore__web_analytics | web_sessions | web_sessions →（セッションID）web_searches |
 | rpt_samplehyperstore__support | support_tickets | support_tickets →（出荷ID）shipments |
-| rpt_samplehyperstore__inventory | products | products →（商品ID）inventory_daily |
+| rpt_samplehyperstore__inventory | inventory_daily | inventory_daily →（商品ID）products |
 | rpt_samplehyperstore__procurement | purchase_order_lines | purchase_order_lines →（発注ID）purchase_orders →（仕入先ID）suppliers。purchase_order_lines →（発注明細ID）receipts。purchase_order_lines →（商品ID）products |
 | rpt_samplehyperstore__marketing | campaigns | campaigns →（キャンペーンID）campaign_daily。campaigns →（販促ID）promotions。campaigns →（キャンペーンID）web_sessions |
 | rpt_samplehyperstore__customers | customers | customers →（顧客ID）orders。customers →（顧客ID）web_sessions |

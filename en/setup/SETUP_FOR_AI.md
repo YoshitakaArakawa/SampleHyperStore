@@ -155,7 +155,7 @@ Read `metadata/rpt_layer.json`. For each data source:
 | rpt_samplehyperstore__returns_refunds | returns | returns →(Product Id) products; returns →(Return Id) refunds |
 | rpt_samplehyperstore__web_analytics | web_sessions | web_sessions →(Session Id) web_searches |
 | rpt_samplehyperstore__support | support_tickets | support_tickets →(Shipment Id) shipments |
-| rpt_samplehyperstore__inventory | products | products →(Product Id) inventory_daily |
+| rpt_samplehyperstore__inventory | inventory_daily | inventory_daily →(Product Id) products |
 | rpt_samplehyperstore__procurement | purchase_order_lines | purchase_order_lines →(Po Id) purchase_orders →(Supplier Id) suppliers; purchase_order_lines →(Po Line Id) receipts; purchase_order_lines →(Product Id) products |
 | rpt_samplehyperstore__marketing | campaigns | campaigns →(Campaign Id) campaign_daily; campaigns →(Promotion Id) promotions; campaigns →(Campaign Id) web_sessions |
 | rpt_samplehyperstore__customers | customers | customers →(Customer Id) orders; customers →(Customer Id) web_sessions |
