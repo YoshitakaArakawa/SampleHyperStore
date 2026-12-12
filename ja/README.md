@@ -2,7 +2,7 @@
 
 Tableau MCP でつないだ AI エージェントが、業務の問いに正しい指標で答えられるかを試すためのサンプルデータです。架空の米国小売企業の3年分の取引を、Claude Code で生成しました。会社・人物・数値はすべて架空です。
 
-**[どんな分析ができるかを見る →](https://yoshitakaarakawa.github.io/SampleHyperStore/?lang=ja)** 12 のテーブルとメタデータ・業務ルールの中身、テーブルをまたぐ分析の例、業務ルールで AI の答えが変わる例、デモに使える問いの例を 1 ページで紹介しています。
+**[どんな分析ができるかを見る →](https://yoshitakaarakawa.github.io/SampleHyperStore/?lang=ja)** 24 のテーブルとメタデータ・業務ルールの中身、テーブルをまたぐ分析の例、業務ルールで AI の答えが変わる例、デモに使える問いの例を 1 ページで紹介しています。
 
 ## なぜこのデータセットか
 
@@ -58,15 +58,14 @@ SampleHyperStore では、整えていない状態と整えた状態を、同じ
 
 | 場所 | 内容 |
 |---|---|
-| `csv/in_use/` | Tableau のセットアップで使う 12 テーブル |
-| `csv/planned/` | 今は使っていない 12 テーブル（今後の拡張で使う予定） |
+| `csv/in_use/` | 24 テーブル。すべて Tableau のセットアップで使う |
 | `docs/data_dictionary.md` | テーブル、粒度、キー、列の説明 |
 | `docs/questions.md` | AI エージェントに尋ねる業務の問い |
 | `setup/metadata/` | Tableau に載せるときの列の説明、計算フィールド、Tableau Knowledge のビジネス設定 |
 
 対象期間は 2023-01-01 から 2025-12-31 です。屋外用品とホーム＆ガーデン用品を、Web ストア・アプリ・マーケットプレイス・法人取引で売る米国の小売企業を想定しています。
 
-`csv/in_use/` の 12 テーブルは次のようにつながっています。線のラベルはつなぐキーです。
+`csv/in_use/` の 24 テーブルは次のようにつながっています。線のラベルはつなぐキーです。
 
 ```mermaid
 erDiagram
@@ -84,6 +83,21 @@ erDiagram
     returns ||--o{ refunds : "返品ID"
     invoice_lines ||--o{ credit_memos : "請求明細ID"
     refunds |o--o{ credit_memos : "返金ID"
+    customers ||--o{ orders : "顧客ID"
+    customers |o--o{ web_sessions : "顧客ID"
+    campaigns ||--o{ campaign_daily : "キャンペーンID"
+    campaigns |o--o{ web_sessions : "キャンペーンID"
+    promotions |o--o{ campaigns : "販促ID"
+    promotions ||--o{ promotion_products : "販促ID"
+    products ||--o{ promotion_products : "商品ID"
+    products ||--o{ inventory_daily : "商品ID"
+    suppliers ||--o{ purchase_orders : "仕入先ID"
+    purchase_orders ||--|{ purchase_order_lines : "発注ID"
+    products ||--o{ purchase_order_lines : "商品ID"
+    purchase_order_lines ||--o{ receipts : "発注明細ID"
+    customers |o--o{ support_tickets : "顧客ID"
+    shipments |o--o{ support_tickets : "出荷ID"
+    sales_targets |o--o{ invoices : "営業地域ID、チャネル、会計月"
 ```
 
 ## 使い方
@@ -95,19 +109,19 @@ erDiagram
 flowchart LR
     subgraph site["Tableau Cloud のサイト"]
         subgraph raw["プロジェクト raw（元テーブル）"]
-            R["12 データソース<br/>SampleHyperStore - テーブル名<br/>列の表示名と<br/>説明つき"]
+            R["24 データソース<br/>SampleHyperStore - テーブル名<br/>列の表示名と<br/>説明つき"]
         end
         subgraph marts["プロジェクト marts（部門ごと）"]
-            M["6 データソース<br/>rpt_samplehyperstore__部門名<br/>計算フィールドと<br/>説明つき"]
+            M["11 データソース<br/>rpt_samplehyperstore__部門名<br/>計算フィールドと<br/>説明つき"]
         end
-        K["Tableau Knowledge（任意）<br/>18 データソースの<br/>グラフ、<br/>ビジネス設定 24 件"]
+        K["Tableau Knowledge（任意）<br/>35 データソースの<br/>グラフ、<br/>ビジネス設定 32 件"]
     end
     R -- "関係でつないで組む" --> M
     AI["AI エージェント"] -- "Tableau MCP で問い合わせ" --> M
     K -. "何をいつ使うべきかの知識" .-> AI
 ```
 
-部門ごとのデータソースは、billing（請求）、sales_orders（受注）、merchandising（商品）、shipments（出荷）、returns_refunds（返品・返金）、web_analytics（Web 計測）の6つです。
+部門ごとのデータソースは、billing（請求）、sales_orders（受注）、merchandising（商品）、shipments（出荷）、returns_refunds（返品・返金）、web_analytics（Web 計測）、support（サポート）、inventory（在庫）、procurement（調達）、marketing（マーケティング）、customers（顧客）の11です。
 
 ### AI エージェントでセットアップする
 

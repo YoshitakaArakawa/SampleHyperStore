@@ -2,7 +2,7 @@
 
 SampleHyperStore: a fictional US retailer of outdoor and home & garden goods, selling through its own web store, app, third-party marketplaces and B2B. 24 tables, one CSV each, covering 2023-01-01 to 2025-12-31. All names, places and numbers are synthetic.
 
-Tables marked **Tableau** are the 12 tables that `setup/` publishes to Tableau Cloud; their CSVs are in `csv/in_use/`. The other 12 are not used by the setup yet; their CSVs are in `csv/planned/`.
+All 24 tables are published to Tableau Cloud by `setup/` (marked **Tableau**); their CSVs are in `csv/in_use/`.
 
 ## Tables
 
@@ -10,11 +10,11 @@ Tables marked **Tableau** are the 12 tables that `setup/` publishes to Tableau C
 |---|---|---|---:|---|
 | [`web_searches`](#web_searches) | web | One row per on-site search executed | 100,524 | yes |
 | [`web_sessions`](#web_sessions) | web | One row per web or app session (direct channels only; marketplace and b2b orders have no session) | 455,057 | yes |
-| [`campaign_daily`](#campaign_daily) | marketing | One row per campaign x day with delivery | 9,295 |  |
-| [`campaigns`](#campaigns) | marketing | One row per marketing campaign | 82 |  |
-| [`promotion_products`](#promotion_products) | marketing | One row per promotion x product for product-scoped promotions | 821 |  |
-| [`promotions`](#promotions) | marketing | One row per promotion (coupon code or automatic discount) | 59 |  |
-| [`customers`](#customers) | customer | One row per customer record | 16,008 |  |
+| [`campaign_daily`](#campaign_daily) | marketing | One row per campaign x day with delivery | 9,295 | yes |
+| [`campaigns`](#campaigns) | marketing | One row per marketing campaign | 82 | yes |
+| [`promotion_products`](#promotion_products) | marketing | One row per promotion x product for product-scoped promotions | 821 | yes |
+| [`promotions`](#promotions) | marketing | One row per promotion (coupon code or automatic discount) | 59 | yes |
+| [`customers`](#customers) | customer | One row per customer record | 16,008 | yes |
 | [`order_lines`](#order_lines) | sales | One row per order x product (one line per SKU in an order) | 71,007 | yes |
 | [`orders`](#orders) | sales | One row per order (checkout confirmation, marketplace order import, or B2B order entry) | 31,281 | yes |
 | [`products`](#products) | product | One row per SKU | 202 | yes |
@@ -22,16 +22,16 @@ Tables marked **Tableau** are the 12 tables that `setup/` publishes to Tableau C
 | [`shipments`](#shipments) | fulfillment | One row per shipment (one parcel group leaving one warehouse with one carrier) | 32,568 | yes |
 | [`refunds`](#refunds) | support | One row per refund payment issued to a customer | 6,493 | yes |
 | [`returns`](#returns) | support | One row per return authorization line (one order line returned once; a line may be returned in more than one authorization) | 6,680 | yes |
-| [`support_tickets`](#support_tickets) | support | One row per customer contact case | 6,587 |  |
-| [`inventory_daily`](#inventory_daily) | inventory | One row per date x warehouse x SKU, end-of-day snapshot plus that day's movements | 575,899 |  |
-| [`purchase_order_lines`](#purchase_order_lines) | procurement | One row per PO x SKU | 13,044 |  |
-| [`purchase_orders`](#purchase_orders) | procurement | One row per purchase order (one supplier, one destination warehouse) | 5,837 |  |
-| [`receipts`](#receipts) | procurement | One row per receipt (one delivery of one PO line) | 13,766 |  |
-| [`suppliers`](#suppliers) | procurement | One row per supplier | 20 |  |
+| [`support_tickets`](#support_tickets) | support | One row per customer contact case | 6,587 | yes |
+| [`inventory_daily`](#inventory_daily) | inventory | One row per date x warehouse x SKU, end-of-day snapshot plus that day's movements | 575,899 | yes |
+| [`purchase_order_lines`](#purchase_order_lines) | procurement | One row per PO x SKU | 13,044 | yes |
+| [`purchase_orders`](#purchase_orders) | procurement | One row per purchase order (one supplier, one destination warehouse) | 5,837 | yes |
+| [`receipts`](#receipts) | procurement | One row per receipt (one delivery of one PO line) | 13,766 | yes |
+| [`suppliers`](#suppliers) | procurement | One row per supplier | 20 | yes |
 | [`credit_memos`](#credit_memos) | finance | One row per credit memo line (revenue reversal posted by Finance) | 6,717 | yes |
 | [`invoice_lines`](#invoice_lines) | finance | One row per invoice x order line | 68,616 | yes |
 | [`invoices`](#invoices) | finance | One row per invoice (one invoice per shipment; revenue recognition event) | 32,568 | yes |
-| [`sales_targets`](#sales_targets) | finance | One row per sales region x channel x fiscal month | 584 |  |
+| [`sales_targets`](#sales_targets) | finance | One row per sales region x channel x fiscal month | 584 | yes |
 
 Keys are shared across domains: `product_id`, `customer_id`, `order_id`, `order_line_id`, `shipment_id`, `invoice_id`, `return_id` and so on. Dates are ISO `YYYY-MM-DD`; timestamps are `YYYY-MM-DD HH:MM:SS`. Amounts are USD.
 
@@ -91,7 +91,7 @@ Sessions recorded by the web/app analytics tool: when, from where, on which devi
 
 Daily delivery and cost as reported by each platform: impressions, clicks, email funnel counts, spend, and the platform's own conversions and conversion value.
 
-- File: `csv/planned/campaign_daily.csv` (9,295 rows)
+- File: `csv/in_use/campaign_daily.csv` (9,295 rows)
 - Grain: One row per campaign x day with delivery
 - Primary key: `campaign_id`, `report_date`
 - Owner (fictional department): Marketing
@@ -114,7 +114,7 @@ Daily delivery and cost as reported by each platform: impressions, clicks, email
 
 Campaign master: paid media, email, push, affiliate and marketplace-ad campaigns with their channel, platform, objective, audience, period, planned budget and the attribution window the platform uses.
 
-- File: `csv/planned/campaigns.csv` (82 rows)
+- File: `csv/in_use/campaigns.csv` (82 rows)
 - Grain: One row per marketing campaign
 - Primary key: `campaign_id`
 - Owner (fictional department): Marketing
@@ -140,7 +140,7 @@ Campaign master: paid media, email, push, affiliate and marketplace-ad campaigns
 
 Products covered by product-scoped promotions, with any per-product override and whether the product was featured in creatives.
 
-- File: `csv/planned/promotion_products.csv` (821 rows)
+- File: `csv/in_use/promotion_products.csv` (821 rows)
 - Grain: One row per promotion x product for product-scoped promotions
 - Primary key: `promotion_id`, `product_id`
 - Owner (fictional department): Marketing
@@ -157,7 +157,7 @@ Products covered by product-scoped promotions, with any per-product override and
 
 Promotion master: type, discount parameters, thresholds, eligibility, channels and validity period. Applied promotions are recorded on orders / order_lines (group T).
 
-- File: `csv/planned/promotions.csv` (59 rows)
+- File: `csv/in_use/promotions.csv` (59 rows)
 - Grain: One row per promotion (coupon code or automatic discount)
 - Primary key: `promotion_id`
 - Owner (fictional department): Marketing
@@ -186,7 +186,7 @@ Promotion master: type, discount parameters, thresholds, eligibility, channels a
 
 Customer master: when and how the record was created, acquisition source, account type, current home state, current loyalty tier and email subscription status.
 
-- File: `csv/planned/customers.csv` (16,008 rows)
+- File: `csv/in_use/customers.csv` (16,008 rows)
 - Grain: One row per customer record
 - Primary key: `customer_id`
 - Owner (fictional department): CRM
@@ -410,7 +410,7 @@ Return requests and their receipt, inspection and restocking at a warehouse. qty
 
 Customer support cases with category, contact method, timings, resolution and an optional post-case survey score.
 
-- File: `csv/planned/support_tickets.csv` (6,587 rows)
+- File: `csv/in_use/support_tickets.csv` (6,587 rows)
 - Grain: One row per customer contact case
 - Primary key: `ticket_id`
 - Owner (fictional department): Customer Support
@@ -440,7 +440,7 @@ Customer support cases with category, contact method, timings, resolution and an
 
 End-of-day stock position per warehouse and SKU, with the day's unit movements (stock ledger summary). Rows exist for every day a SKU is stocked at a warehouse, including days with zero on hand.
 
-- File: `csv/planned/inventory_daily.csv` (575,899 rows)
+- File: `csv/in_use/inventory_daily.csv` (575,899 rows)
 - Grain: One row per date x warehouse x SKU, end-of-day snapshot plus that day's movements
 - Primary key: `snapshot_date`, `warehouse_id`, `product_id`
 - Owner (fictional department): Inventory Planning
@@ -461,7 +461,7 @@ End-of-day stock position per warehouse and SKU, with the day's unit movements (
 
 Ordered quantity, negotiated unit cost and dates promised by the supplier for each SKU on a PO.
 
-- File: `csv/planned/purchase_order_lines.csv` (13,044 rows)
+- File: `csv/in_use/purchase_order_lines.csv` (13,044 rows)
 - Grain: One row per PO x SKU
 - Primary key: `po_line_id`
 - Owner (fictional department): Procurement
@@ -481,7 +481,7 @@ Ordered quantity, negotiated unit cost and dates promised by the supplier for ea
 
 Purchase order headers. Each PO ships to one warehouse. Holds dates, type and the actual inbound freight billed for the PO.
 
-- File: `csv/planned/purchase_orders.csv` (5,837 rows)
+- File: `csv/in_use/purchase_orders.csv` (5,837 rows)
 - Grain: One row per purchase order (one supplier, one destination warehouse)
 - Primary key: `po_id`
 - Owner (fictional department): Procurement
@@ -501,7 +501,7 @@ Purchase order headers. Each PO ships to one warehouse. Holds dates, type and th
 
 Each physical arrival against a PO line, with inspection result and supplier lot. Partial deliveries create multiple receipts per line. Accepted units enter on hand at put-away.
 
-- File: `csv/planned/receipts.csv` (13,766 rows)
+- File: `csv/in_use/receipts.csv` (13,766 rows)
 - Grain: One row per receipt (one delivery of one PO line)
 - Primary key: `receipt_id`
 - Owner (fictional department): Procurement
@@ -528,7 +528,7 @@ Each physical arrival against a PO line, with inspection result and supplier lot
 
 Supplier master with commercial terms. All names are fictional.
 
-- File: `csv/planned/suppliers.csv` (20 rows)
+- File: `csv/in_use/suppliers.csv` (20 rows)
 - Grain: One row per supplier
 - Primary key: `supplier_id`
 - Owner (fictional department): Procurement
@@ -624,7 +624,7 @@ Invoices issued at shipment. Header holds billed shipping and the marketplace fe
 
 Monthly sales targets set by Sales Ops in the annual plan. The revenue basis of target_amount is not documented in the source system.
 
-- File: `csv/planned/sales_targets.csv` (584 rows)
+- File: `csv/in_use/sales_targets.csv` (584 rows)
 - Grain: One row per sales region x channel x fiscal month
 - Primary key: `sales_region_id`, `channel`, `fiscal_month`
 - Owner (fictional department): Finance & Sales Ops

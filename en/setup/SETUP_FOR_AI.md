@@ -5,15 +5,15 @@ You are helping a user put SampleHyperStore on their own Tableau Cloud site, so 
 ## What you will build
 
 ```
-Project A (raw layer)      12 published data sources "SampleHyperStore - <table>", one per CSV,
+Project A (raw layer)      24 published data sources "SampleHyperStore - <table>", one per CSV,
                            with column display names and column descriptions          <- script
-Project B (rpt_ layer)     6 published data sources "rpt_samplehyperstore__<dept>", each composed
-                           from raw-layer data sources, with 54 calculated fields      <- user, in the web editor
+Project B (rpt_ layer)     11 published data sources "rpt_samplehyperstore__<dept>", each composed
+                           from raw-layer data sources, with 94 calculated fields      <- user, in the web editor
                            and their descriptions                                     <- script + web editor
-Tableau Knowledge (opt.)   a graph over the 18 data sources + 24 Business Preferences <- web UI + Tableau MCP
+Tableau Knowledge (opt.)   a graph over the 35 data sources + 32 Business Preferences <- web UI + Tableau MCP
 ```
 
-The 12 tables are: products, orders, order_lines, shipments, shipment_lines, returns, refunds, invoices, invoice_lines, credit_memos, web_sessions, web_searches. Their CSVs are in `../csv/in_use/`. The other 12 CSVs, in `../csv/planned/`, are not part of this setup.
+The 24 tables are: products, orders, order_lines, shipments, shipment_lines, returns, refunds, invoices, invoice_lines, credit_memos, web_sessions, web_searches, customers, campaigns, campaign_daily, promotions, promotion_products, support_tickets, inventory_daily, suppliers, purchase_orders, purchase_order_lines, receipts, sales_targets. Their CSVs are in `../csv/in_use/`.
 
 ## Rules
 
@@ -39,7 +39,7 @@ The 12 tables are: products, orders, order_lines, shipments, shipment_lines, ret
 
    | Edition | Folder | `--data` | Status |
    |---|---|---|---|
-   | English | `en` | (omit) | tested on a fresh project: all 12 raw data sources, and one rpt_ data source (billing) through steps 3–4 |
+   | English | `en` | (omit) | tested on a fresh project: the first 12 raw data sources, and one rpt_ data source (billing) through steps 3–4. The other 12 raw data sources and the rpt_ data sources were added to an existing setup |
    | Japanese | `ja` | `--data ../../ja` | same structure and numbers; this setup path is untested |
 
    The Japanese edition has Japanese column names, values, descriptions, calculated-field names and Business Preferences. Data source names stay English. In step 3, read `metadata/rpt_layer.json` from the chosen edition. Tableau Knowledge officially supports English only, so Knowledge results on the Japanese edition may be weaker.
@@ -57,8 +57,8 @@ The 12 tables are: products, orders, order_lines, shipments, shipment_lines, ret
    ```
    <parent>/
      <yyyymmdd>_SampleHyperStore/
-       raw/     12 data sources "SampleHyperStore - <table>"
-       marts/   6 data sources "rpt_samplehyperstore__<dept>"
+       raw/     24 data sources "SampleHyperStore - <table>"
+       marts/   11 data sources "rpt_samplehyperstore__<dept>"
    ```
 
    Do not put the data sources in a project that already holds other "SampleHyperStore" data sources: an AI agent that lists data sources would see both.
@@ -82,6 +82,12 @@ Check without spending query quota: `python scripts/check_metadata.py --project 
 | shipments | 32,568 | | web_sessions | 455,057 |
 | shipment_lines | 68,616 | | web_searches | 100,524 |
 | returns | 6,680 | | refunds | 6,493 |
+| customers | 16,008 | | support_tickets | 6,587 |
+| campaigns | 82 | | campaign_daily | 9,295 |
+| promotions | 59 | | promotion_products | 821 |
+| inventory_daily | 575,899 | | suppliers | 20 |
+| purchase_orders | 5,837 | | purchase_order_lines | 13,044 |
+| receipts | 13,766 | | sales_targets | 584 |
 
 ### Data sources that already exist
 
@@ -128,32 +134,38 @@ If the user chooses a computer-use agent:
    |---|---|
    | billing | invoice_lines → products, invoice_lines → credit_memos |
    | sales_orders | order_lines → orders |
-   | merchandising | order_lines → orders |
+   | merchandising | order_lines → orders, promotion_products → promotions |
    | shipments | shipment_lines → shipments |
+   | procurement | purchase_orders → suppliers |
 
-   returns_refunds and web_analytics need only lines from the root.
+   returns_refunds, web_analytics, support, inventory, marketing and customers need only lines from the root.
 4. In step 3, each line is drawn right after its table is added, so the agent and the person take turns within one data source. Tell the user the order: the agent stops after adding a table whose line starts from a non-root table, the person draws that line, then the agent continues.
 5. Two parts are untested with a computer-use agent: entering the calculated fields (step 3, item 5) and republishing in step 4, item 2.
 
-## Step 3. Compose the six rpt_ data sources (web editor)
+## Step 3. Compose the 11 rpt_ data sources (web editor)
 
 Read `metadata/rpt_layer.json`. For each data source:
 
 | rpt_ data source | Base table (root) | Relationships |
 |---|---|---|
-| rpt_samplehyperstore__billing | invoices | invoices →(Invoice Id) invoice_lines →(Product Id) products; invoice_lines →(Invoice Line Id) credit_memos |
+| rpt_samplehyperstore__billing | invoices | invoices →(Invoice Id) invoice_lines →(Product Id) products; invoice_lines →(Invoice Line Id) credit_memos; invoices →(Sales Region Id, Channel, Fiscal Month) sales_targets; invoices →(Order Id) orders |
 | rpt_samplehyperstore__sales_orders | products | products →(Product Id) order_lines →(Order Id) orders |
-| rpt_samplehyperstore__merchandising | products | same as sales_orders |
+| rpt_samplehyperstore__merchandising | products | same as sales_orders; products →(Product Id) promotion_products →(Promotion Id) promotions |
 | rpt_samplehyperstore__shipments | products | products →(Product Id) shipment_lines →(Shipment Id) shipments |
 | rpt_samplehyperstore__returns_refunds | returns | returns →(Product Id) products; returns →(Return Id) refunds |
 | rpt_samplehyperstore__web_analytics | web_sessions | web_sessions →(Session Id) web_searches |
+| rpt_samplehyperstore__support | support_tickets | support_tickets →(Shipment Id) shipments |
+| rpt_samplehyperstore__inventory | products | products →(Product Id) inventory_daily |
+| rpt_samplehyperstore__procurement | purchase_order_lines | purchase_order_lines →(Po Id) purchase_orders →(Supplier Id) suppliers; purchase_order_lines →(Po Line Id) receipts; purchase_order_lines →(Product Id) products |
+| rpt_samplehyperstore__marketing | campaigns | campaigns →(Campaign Id) campaign_daily; campaigns →(Promotion Id) promotions; campaigns →(Campaign Id) web_sessions |
+| rpt_samplehyperstore__customers | customers | customers →(Customer Id) orders; customers →(Customer Id) web_sessions |
 
 Procedure for the person at the web editor:
 
 1. New published data source → "On this site" → connect to the root's raw data source (`SampleHyperStore - <root>`). Open the Data Source tab.
 2. Add the other raw data sources with "Add published data source", in the order they appear in `parent_tables` in the JSON, skipping the root. The order decides which copy of a duplicated column name gets the " (<table>.csv)" suffix, and some formulas use that suffix (for example `[Order Id (order_lines.csv)]` in sales_orders: connect products, then add orders, then order_lines).
 3. **Keep exactly one base table.** Draw each relationship from the "+" at the right edge of a table that is already in the tree to the new table. Never draw from the new table into the tree: that makes it a second base table, and its measures then repeat the grand total when split by the other tables' dimensions.
-   - A computer-use agent can draw from the root's "+", but dragging from the "+" of a table further down the tree did not register in our runs. Ask the person to draw those lines by hand. This affects billing, sales_orders, merchandising and shipments; the lines are listed in step 2.
+   - A computer-use agent can draw from the root's "+", but dragging from the "+" of a table further down the tree did not register in our runs. Ask the person to draw those lines by hand. This affects billing, sales_orders, merchandising, shipments and procurement; the lines are listed in step 2.
 4. Pick the key fields for each relationship as in the table above. No dashed line or "!" may remain.
 5. Add each calculated field from `calculated_fields` in the Scratchpad: data pane menu (▾) → Create Calculated Field → name and formula exactly as written → it must say "The calculation is valid." → OK. **Create them here, in the web editor.** This applies to the first setup and to every field listed in the JSON at that time. Later, to add one calculated field to an rpt_ data source that is already set up (for example a field added to `rpt_layer.json` after the setup), the REST API also works. No script does this: download the .tdsx, add the `<column>` with its `<calculation>` (and `<desc>`) to the .tds by hand, and publish it with Overwrite the same way `describe_rpt.py` does. The overwrite drops the composition; republishing from the web editor without changes (step 4, item 2) restores it and keeps the field and its description. Then run `check_metadata.py --layer rpt` and check that the formula matches. Confirmed once on billing, 2026-11, with one row-level field that refers to one raw column. Not tried: a field that refers to another calculated field or to a column with a " (<table>.csv)" suffix, and a republish that also changes something in the editor.
 6. Publish → name `rpt_samplehyperstore__<dept>`. **Choose the rpt_ project in the dialog**: it defaults to the root data source's project (the raw one). Leave "embed credentials" off. The data source description defaults to the root's; `describe_rpt.py` in step 4 replaces it with `datasource_description`.
@@ -182,15 +194,15 @@ Check: `check_metadata.py --layer rpt` shows the descriptions, and the same tota
 
 ## Step 5. Try it
 
-The setup is usable now. Give the user `../docs/questions.md`: all 19 questions can be asked against these six data sources.
+The setup is usable now. Give the user `../docs/questions.md`: all 40 questions can be asked against these 11 data sources.
 
 ## Step 6. Tableau Knowledge (optional, Tableau+)
 
-1. The user creates a knowledge graph in the web UI (a site holds up to 5 graphs): Manage Graphs → New knowledge graph → Published Data Sources → search `samplehyperstore` → select all 18 → create. It does not need to be the primary graph.
+1. The user creates a knowledge graph in the web UI (a site holds up to 5 graphs): Manage Graphs → New knowledge graph → Published Data Sources → search `samplehyperstore` → select all 35 → create. It does not need to be the primary graph.
 2. Find the graph id with `inspect-knowledge-context` (action `status`).
-3. For each item in `metadata/business_preferences.json`, call `manage-knowledge-context` with `action: create`, `isGlobal: true`, the graph id, `name` = title, `statements` = [text]. Replace `{{RPT_PROJECT_PATH}}` with the rpt_ project path written as `A > B`. Show the user the 24 items before writing.
-   If Tableau MCP cannot write them, the user can add each item in the web UI instead: open the graph → Actions → Add Business Preferences → Add Preference (Name = title, Scope = Global, Preference Rules = text). The appendix of `../docs/setup_manual.md` lists all 24.
-4. Check with `inspect-knowledge-context` (action `list`, `isGlobal: true`): 24 items.
+3. For each item in `metadata/business_preferences.json`, call `manage-knowledge-context` with `action: create`, `isGlobal: true`, the graph id, `name` = title, `statements` = [text]. Replace `{{RPT_PROJECT_PATH}}` with the rpt_ project path written as `A > B`. Show the user the 32 items before writing.
+   If Tableau MCP cannot write them, the user can add each item in the web UI instead: open the graph → Actions → Add Business Preferences → Add Preference (Name = title, Scope = Global, Preference Rules = text). The appendix of `../docs/setup_manual.md` lists all 32.
+4. Check with `inspect-knowledge-context` (action `list`, `isGlobal: true`): 32 items.
 5. Knowledge reads field descriptions when a data source is published. Allow about 15 minutes after the last publish before relying on it.
 
 Knowledge is English only. Business Preferences can only be global on this setup (attaching to a field node was refused).

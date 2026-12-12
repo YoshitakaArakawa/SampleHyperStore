@@ -96,6 +96,38 @@
     {
       "title": "Cross-source metric: Marketplace fee rate on booked sales",
       "text": "Marketplace fee rate on booked sales (Sales) = `Marketplace Fees` in `rpt_samplehyperstore__billing` by month of `Invoice Date` ÷ `Revenue` in `rpt_samplehyperstore__sales_orders` for the marketplace channel by month of `Order Date`."
+    },
+    {
+      "title": "Default date: rpt_samplehyperstore__support",
+      "text": "In `rpt_samplehyperstore__support`, trend all metrics by `Created Date` in calendar months."
+    },
+    {
+      "title": "Default date: rpt_samplehyperstore__inventory",
+      "text": "In `rpt_samplehyperstore__inventory`, trend all metrics by `Snapshot Date`. `Qty On Hand` and `Qty On Order` are end-of-day balances: do not sum them across dates; use `Average On Hand`, or a single date."
+    },
+    {
+      "title": "Default date: rpt_samplehyperstore__procurement",
+      "text": "In `rpt_samplehyperstore__procurement`, trend receipt metrics (`Units Received`, `Units Accepted`, `Reject Rate`, `Days Late vs Promise`, `On-time Receipt Rate`, `Lead Time Days`) by `Received Date`, and `Units Ordered` and `Inbound Freight` by `Po Date`."
+    },
+    {
+      "title": "Default date: rpt_samplehyperstore__marketing",
+      "text": "In `rpt_samplehyperstore__marketing`, trend platform metrics (`Spend`, `Platform Conversion Value`, `Platform ROAS`, `CTR`, `Email Open Rate`) by `Report Date`, and site metrics (`Sessions`, `Site Orders`, `Site Tracked Revenue`) by `Session Start Date`. For `Cost per Session` and `Cost per Site Order`, filter both dates to the same period."
+    },
+    {
+      "title": "Default date: rpt_samplehyperstore__customers",
+      "text": "In `rpt_samplehyperstore__customers`, count new customers with `Customers` by `Created Date`, and trend `Orders` by `Order Date`, in calendar months."
+    },
+    {
+      "title": "Term: Ad platform conversions are not revenue",
+      "text": "`Platform Conversion Value` and `Platform ROAS` are what each ad platform claims under its own attribution window; platforms can claim the same order, and the value includes tax and shipping. Do not report them as revenue. For revenue per ad dollar (\"ROAS\", \"return on ad spend\"), divide `Revenue` in `rpt_samplehyperstore__billing` by `Campaign Id` by `Spend` in `rpt_samplehyperstore__marketing` for the same campaigns and period."
+    },
+    {
+      "title": "Term: Stockout means a SKU-day with nothing on hand",
+      "text": "A stockout is a warehouse x SKU x day that ended with no units on hand: count it with `Stockout SKU-Days` and compare with `Stockout Rate` in `rpt_samplehyperstore__inventory`."
+    },
+    {
+      "title": "Term: Late supplier delivery means after the promised date",
+      "text": "A supplier delivery is late when `Received Date` is after the supplier's `Promised Date`; measure it with `On-time Receipt Rate` and `Days Late vs Promise` in `rpt_samplehyperstore__procurement`, not against `Requested Date`."
     }
   ]
 }

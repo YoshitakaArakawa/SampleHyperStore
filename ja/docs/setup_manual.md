@@ -2,17 +2,17 @@
 
 AI エージェントや Tableau MCP を使わずに、SampleHyperStore の日本語版を Tableau Cloud に載せる手順です。AI エージェント向けの手順書 [`en/setup/SETUP_FOR_AI.md`](../../en/setup/SETUP_FOR_AI.md) と同じ内容を、人が順に進められる形にしています。
 
-日本語版のセットアップは、まだ通しで検証していません。英語版では、生の層 12 本と部門の層の billing 1 本で確かめています。
+日本語版のセットアップは、まだ通しで検証していません。英語版では、生の層の最初の 12 本と部門の層の billing 1 本を新しいプロジェクトで確かめ、残りの 12 本と部門の層は既存のセットアップに追加して確かめています。
 
 ## 全体の流れ
 
 | 手順 | やること | 誰が動くか | できる物 |
 |---|---|---|---|
 | 0 | 準備する | スクリプト・あなた | raw と marts の2つのプロジェクト |
-| 1 | 生の層をパブリッシュする | スクリプト | 12 データソース `SampleHyperStore - <テーブル名>` |
-| 2 | 部門の層を組む | あなた（Web エディター） | 6 データソース `rpt_samplehyperstore__<部門名>` |
+| 1 | 生の層をパブリッシュする | スクリプト | 24 データソース `SampleHyperStore - <テーブル名>` |
+| 2 | 部門の層を組む | あなた（Web エディター） | 11 データソース `rpt_samplehyperstore__<部門名>` |
 | 3 | 計算フィールドに説明を付ける | スクリプト・あなた | 部門の層の計算フィールドの説明 |
-| 4 | Tableau Knowledge を設定する（任意） | あなた（Web の画面） | ナレッジグラフとビジネス設定 24 件 |
+| 4 | Tableau Knowledge を設定する（任意） | あなた（Web の画面） | ナレッジグラフとビジネス設定 32 件 |
 | 5 | 試す | あなた | — |
 
 手順2と3は、最初は billing の1本で通し、うまくいったら残りの5本に進むと安全です。
@@ -28,8 +28,8 @@ AI エージェントや Tableau MCP を使わずに、SampleHyperStore の日�
 
 | 書き方 | 意味 |
 |---|---|
-| 生の層 | プロジェクト raw にある 12 データソース。スクリプトでは `--layer raw` |
-| 部門の層 | プロジェクト marts にある 6 データソース。スクリプトでは `--layer rpt` |
+| 生の層 | プロジェクト raw にある 24 データソース。スクリプトでは `--layer raw` |
+| 部門の層 | プロジェクト marts にある 11 データソース。スクリプトでは `--layer rpt` |
 | `<親プロジェクト>` | プロジェクトを作る場所。既存のプロジェクトのパスを、最上位から `/` で区切って書く（例: `Sandbox/Team A`） |
 | `<raw のパス>`・`<marts のパス>` | 手順0の最後に表示される2つのパス。そのまま貼る |
 | `--data ../../ja` | 日本語版のデータを使う指定。日本語版では、すべてのスクリプトに付ける。付け忘れると英語版で動く |
@@ -67,8 +67,8 @@ AI エージェントや Tableau MCP を使わずに、SampleHyperStore の日�
    ```
    <親プロジェクト>/
      <yyyymmdd>_SampleHyperStore/
-       raw/     生の層の 12 データソース
-       marts/   部門の層の 6 データソース
+       raw/     生の層の 24 データソース
+       marts/   部門の層の 11 データソース
    ```
 
 ### 確かめ方
@@ -90,7 +90,7 @@ python scripts/publish_raw.py --project "<raw のパス>" --data ../../ja --dry-
 python scripts/publish_raw.py --project "<raw のパス>" --data ../../ja
 ```
 
-12 テーブルそれぞれが、列の表示名と説明付きでパブリッシュされます。
+24 テーブルそれぞれが、列の表示名と説明付きでパブリッシュされます。
 
 作り直した CSV を、すでにある raw データソースに入れるときは、パブリッシュし直しません。[`en/setup/SETUP_FOR_AI.md`](../../en/setup/SETUP_FOR_AI.md) の Step 1「Data sources that already exist」に従います（英語）。そこにあるコマンドには、どれも `--data ../../ja` を付けます。
 
@@ -107,16 +107,21 @@ python scripts/publish_raw.py --project "<raw のパス>" --data ../../ja
 
 ## 手順2. 部門の層を組む
 
-部門の層の6本を、Tableau の Web エディターで1本ずつ作ります。組み方と計算フィールドは `ja/setup/metadata/rpt_layer.json` に書かれています。画面の名前は英語の画面で確かめた操作を元にしており、括弧内は英語の画面での名前です。
+部門の層の11本を、Tableau の Web エディターで1本ずつ作ります。組み方と計算フィールドは `ja/setup/metadata/rpt_layer.json` に書かれています。画面の名前は英語の画面で確かめた操作を元にしており、括弧内は英語の画面での名前です。
 
 | データソース | ルートのテーブル | 関係（→ の右がつなぐ先、括弧はキー） |
 |---|---|---|
-| rpt_samplehyperstore__billing | invoices | invoices →（請求書ID）invoice_lines →（商品ID）products。invoice_lines →（請求明細ID）credit_memos |
+| rpt_samplehyperstore__billing | invoices | invoices →（請求書ID）invoice_lines →（商品ID）products。invoice_lines →（請求明細ID）credit_memos。invoices →（営業地域ID、チャネル、会計月）sales_targets。invoices →（注文ID）orders |
 | rpt_samplehyperstore__sales_orders | products | products →（商品ID）order_lines →（注文ID）orders |
-| rpt_samplehyperstore__merchandising | products | sales_orders と同じ |
+| rpt_samplehyperstore__merchandising | products | sales_orders と同じ。products →（商品ID）promotion_products →（販促ID）promotions |
 | rpt_samplehyperstore__shipments | products | products →（商品ID）shipment_lines →（出荷ID）shipments |
 | rpt_samplehyperstore__returns_refunds | returns | returns →（商品ID）products。returns →（返品ID）refunds |
 | rpt_samplehyperstore__web_analytics | web_sessions | web_sessions →（セッションID）web_searches |
+| rpt_samplehyperstore__support | support_tickets | support_tickets →（出荷ID）shipments |
+| rpt_samplehyperstore__inventory | products | products →（商品ID）inventory_daily |
+| rpt_samplehyperstore__procurement | purchase_order_lines | purchase_order_lines →（発注ID）purchase_orders →（仕入先ID）suppliers。purchase_order_lines →（発注明細ID）receipts。purchase_order_lines →（商品ID）products |
+| rpt_samplehyperstore__marketing | campaigns | campaigns →（キャンペーンID）campaign_daily。campaigns →（販促ID）promotions。campaigns →（キャンペーンID）web_sessions |
+| rpt_samplehyperstore__customers | customers | customers →（顧客ID）orders。customers →（顧客ID）web_sessions |
 
 ルートのテーブルは、関係のツリーの起点になるテーブルです。1つのデータソースに、ルートは必ず1つだけにします。
 
@@ -161,7 +166,7 @@ Web エディターでは、計算フィールドに説明を書けません。�
 
 ### やること
 
-1. スクリプトで説明を書き込みます。`--datasources` には、データソース名から `rpt_samplehyperstore__` を除いた名前を、スペース区切りで渡します（例: `billing`、`sales_orders shipments`）。省くと6本すべてが対象になります。この時点で、データソースの関係が一時的に外れます。
+1. スクリプトで説明を書き込みます。`--datasources` には、データソース名から `rpt_samplehyperstore__` を除いた名前を、スペース区切りで渡します（例: `billing`、`sales_orders shipments`）。省くと11本すべてが対象になります。この時点で、データソースの関係が一時的に外れます。
 
    ```
    python scripts/describe_rpt.py --project "<marts のパス>" --datasources billing --data ../../ja
@@ -190,9 +195,9 @@ Tableau Knowledge は、AI エージェントに「何をいつ使うべきか�
 ### やること
 
 1. Tableau Cloud の左のメニューから「Tableau Knowledge」を開き、「Manage Graphs」を選びます。
-2. 「New knowledge graph」でグラフを作ります。データソースには、生の層と部門の層の 18 本（`samplehyperstore` で検索して出るもの）をすべて選びます。
+2. 「New knowledge graph」でグラフを作ります。データソースには、生の層と部門の層の 35 本（`samplehyperstore` で検索して出るもの）をすべて選びます。
 3. 作ったグラフを開き、右上の「Actions」→「Add Business Preferences」→「Add Preference」を選びます。
-4. [付録](#付録-ビジネス設定の一覧)の24件を1件ずつ、次のように入力して「Save」を押します。
+4. [付録](#付録-ビジネス設定の一覧)の32件を1件ずつ、次のように入力して「Save」を押します。
    - Name: 付録の「名前」
    - Scope: 「Global (all entities)」のまま
    - Preference Rules: 付録の「本文」（上限は 1,000 文字。どの本文も収まります）
@@ -200,7 +205,7 @@ Tableau Knowledge は、AI エージェントに「何をいつ使うべきか�
 
 ### 確かめ方
 
-- グラフにビジネス設定が 24 件あることを確かめます。
+- グラフにビジネス設定が 32 件あることを確かめます。
 - 最後にデータソースをパブリッシュしてから 15 分ほど待ってから使います。Knowledge は、パブリッシュの時に列の説明を読み込みます。
 
 ---
@@ -240,7 +245,7 @@ python scripts/tableau_auth.py logout
 
 ## 付録: ビジネス設定の一覧
 
-手順4で入力する24件です。内容は `ja/setup/metadata/business_preferences.json` と同じです。
+手順4で入力する32件です。内容は `ja/setup/metadata/business_preferences.json` と同じです。
 
 | # | 名前 | 本文 |
 |---|---|---|
@@ -268,3 +273,11 @@ python scripts/tableau_auth.py logout
 | 22 | 複数ソースの指標: セッションあたり注文数 | セッションあたり注文数（営業）= `rpt_samplehyperstore__sales_orders` の `注文数`（Webとアプリのチャネル、`注文日` 基準） ÷ `rpt_samplehyperstore__web_analytics` の `セッション数`（`セッション開始日` 基準）。 |
 | 23 | 複数ソースの指標: 数量ベースのカート放棄率 | 数量ベースのカート放棄率（マーチャンダイジング）= 1 − `rpt_samplehyperstore__merchandising` の `数量`（Webとアプリの注文） ÷ `rpt_samplehyperstore__web_analytics` の `カート投入数量`。どちらも週別（`注文日` と `カート追加日`）。 |
 | 24 | 複数ソースの指標: 受注売上に対するマーケットプレイス手数料率 | 受注売上に対するマーケットプレイス手数料率（営業）= `rpt_samplehyperstore__billing` の `マーケットプレイス手数料`（`請求日` の月別） ÷ `rpt_samplehyperstore__sales_orders` の `売上`（マーケットプレイスチャネル、`注文日` の月別）。 |
+| 25 | 既定の日付: rpt_samplehyperstore__support | `rpt_samplehyperstore__support` の指標はすべて `作成日` の暦月で推移を見る。 |
+| 26 | 既定の日付: rpt_samplehyperstore__inventory | `rpt_samplehyperstore__inventory` の指標はすべて `スナップショット日` で推移を見る。`手持在庫数量` と `発注残数量` は終業時点の残高なので、日付をまたいで合計しない。`平均手持在庫数量` を使うか、1つの日付に絞る。 |
+| 27 | 既定の日付: rpt_samplehyperstore__procurement | `rpt_samplehyperstore__procurement` では、入荷の指標（`受領数量合計`、`合格数量合計`、`不合格率`、`納期回答日からの遅れ日数`、`納期どおり入荷率`、`リードタイム日数`）は `受領日` で、`発注数量合計` と `仕入運賃` は `発注日` で推移を見る。 |
+| 28 | 既定の日付: rpt_samplehyperstore__marketing | `rpt_samplehyperstore__marketing` では、プラットフォームの指標（`広告費`、`媒体コンバージョン額合計`、`媒体ROAS`、`クリック率`、`メール開封率`）は `レポート日` で、サイトの指標（`セッション数`、`サイト注文数`、`サイト計測売上`）は `セッション開始日` で推移を見る。`セッション単価` と `サイト注文単価` は、2つの日付を同じ期間に絞る。 |
+| 29 | 既定の日付: rpt_samplehyperstore__customers | `rpt_samplehyperstore__customers` では、新規顧客は `顧客数` を `作成日` で数え、`注文数` は `注文日` の暦月で推移を見る。 |
+| 30 | 用語: 広告媒体のコンバージョンは売上ではない | `媒体コンバージョン額合計` と `媒体ROAS` は、各広告プラットフォームが自身のアトリビューション期間で主張する値で、同じ注文を複数のプラットフォームが主張することがあり、税と送料を含む。売上として報告しない。広告費1ドルあたりの売上（「ROAS」「広告費用対効果」）は、`rpt_samplehyperstore__billing` の `売上` を `キャンペーンID` 別に、`rpt_samplehyperstore__marketing` の `広告費` で、同じキャンペーンと期間について割る。 |
+| 31 | 用語: 欠品は手持在庫がない SKU 日 | 欠品とは、終業時点の手持在庫が 0 だった倉庫 × SKU × 日のこと。`rpt_samplehyperstore__inventory` の `欠品SKU日数` で数え、`欠品率` で比べる。 |
+| 32 | 用語: 仕入先の納品遅れは納期回答日より後 | 仕入先の納品は、`受領日` が仕入先の `納期回答日` より後なら遅れとする。`rpt_samplehyperstore__procurement` の `納期どおり入荷率` と `納期回答日からの遅れ日数` で測り、`申請日` とは比べない。 |
