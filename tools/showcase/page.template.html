@@ -197,17 +197,45 @@ svg { width: 100%; height: auto; display: block; overflow: visible; }
 .actors { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 14px; color: var(--muted); }
 .actors span { display: inline-flex; align-items: center; gap: 6px; }
 .actors svg { width: 22px; height: 22px; }
-.flow { display: grid; grid-template-columns: minmax(0, 1fr) 26px minmax(0, 1fr) 26px minmax(0, 1fr); align-items: center; gap: 10px 0; }
-.arr { text-align: center; color: var(--edge); font-size: 24px; line-height: 1; }
-.arr.to-set { color: var(--know); }
-@media (min-width: 901px) {
-  .flow > .person, .flow > .agent, .flow > .arr.in { grid-row: 1 / span 2; }
-  .flow > .arr.to-bare { grid-column: 4; grid-row: 1; }
-  .flow > .vs { display: contents; }
-  .flow > .vs > .bare { grid-column: 5; grid-row: 1; }
-  .flow > .vs > .arr.to-set { grid-column: 4; grid-row: 2; }
-  .flow > .vs > .set { grid-column: 5; grid-row: 2; }
-}
+/* type B flow, read top to bottom in one column (max 860px): who asks -> agent (data source strip, then Knowledge) -> fork into two answers */
+#part-b .case { max-width: 860px; }
+.flow { display: grid; gap: 0; --gap: 16px; }
+/* who asks: avatar, role, question; the asker's expectation underneath */
+.flow > .actor.person { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: stretch; text-align: left; gap: 12px; padding: 16px 18px; }
+.flow .who { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 2px 12px; align-items: center; }
+.flow .who > svg { width: 40px; height: 40px; grid-row: 1 / span 2; align-self: start; }
+.flow .who .nm { font-size: 13px; color: var(--muted); }
+.flow .who .bubble { justify-self: start; font-size: 18px; padding: 8px 14px; border-radius: 4px 14px 14px 14px; }
+.flow > .actor.person .mind { margin-left: 52px; width: auto; max-width: 560px; }
+/* agent: header row, then data source strip, then Knowledge */
+.flow > .actor.agent { display: grid; justify-items: stretch; text-align: left; gap: 12px; padding: 16px 18px; border-width: 1.5px; }
+.flow .ahead { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 700; }
+.flow .ahead svg { width: 24px; height: 24px; }
+.inputs { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.inputs > .actor { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: 4px 8px; text-align: left; padding: 12px 14px; }
+.inputs > .actor > svg { width: 20px; height: 20px; }
+.inputs > .actor > .nm { font-size: 14px; font-weight: 700; }
+.inputs .fkey { margin: 0 0 0 auto; }
+.inputs .fields { flex-basis: 100%; justify-content: flex-start; margin-top: 4px; }
+.inputs .rule { flex-basis: 100%; margin-top: 6px; }
+.inputs .rule + .rule { margin-top: 8px; }
+/* arrows: trunk, then a fork with one label per branch */
+.down { display: grid; justify-items: center; padding: 4px 0; --ac: var(--edge); }
+.down::before { content: ""; width: 2px; height: 22px; background: var(--ac); }
+.down::after { content: ""; border-left: 8px solid transparent; border-right: 8px solid transparent; border-top: 11px solid var(--ac); }
+.down .al { order: -1; font-size: 12.5px; color: var(--muted); line-height: 1.4; padding-bottom: 4px; }
+.fork { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 var(--gap); padding-bottom: 4px; }
+.fork > i { grid-column: 1 / -1; justify-self: center; width: 2px; height: 14px; background: var(--edge); }
+.fork .br { position: relative; display: grid; justify-items: center; --ac: var(--edge); padding-top: 2px; }
+.fork .br.k { --ac: var(--know); }
+.fork .br::before { content: ""; position: absolute; top: 0; height: 2px; background: var(--ac); left: 50%; right: calc(var(--gap) / -2); }
+.fork .br.k::before { left: calc(var(--gap) / -2); right: 50%; }
+.fork .br > b { width: 2px; height: 12px; background: var(--ac); }
+.fork .br .al { font-size: 12.5px; line-height: 1.4; color: var(--muted); padding: 2px 0; }
+.fork .br.k .al { color: var(--know); font-weight: 700; }
+.fork .br::after { content: ""; border-left: 8px solid transparent; border-right: 8px solid transparent; border-top: 11px solid var(--ac); }
+.down.m { display: none; }
+.vs { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px var(--gap); align-items: start; }
 .actor { border-radius: 14px; padding: 14px; display: grid; justify-items: center; gap: 8px; text-align: center; min-width: 0; }
 .actor > svg { width: 44px; height: 44px; }
 .actor .nm { font-size: 14px; }
@@ -235,6 +263,11 @@ svg { width: 100%; height: auto; display: block; overflow: visible; }
 .res .lb { font-size: 12.5px; color: var(--muted); display: flex; gap: 6px; align-items: center; }
 .res.set .lb { color: var(--know); }
 .res .lb svg { width: 16px; height: 16px; }
+/* answer header: "AI's answer" plus a bold with/without-Knowledge tag */
+.res .lb.ans { color: var(--ink); font-size: 14px; font-weight: 700; gap: 8px; margin-bottom: 4px; }
+.res .lb.ans svg { width: 20px; height: 20px; }
+.res .kt { font-size: 13px; font-weight: 700; line-height: 1.5; padding: 1px 10px; border-radius: 999px; background: var(--surface); color: var(--ink); border: 1.5px solid var(--edge); }
+.res.set .kt { background: var(--know); color: var(--bg); border-color: var(--know); }
 .res .big { font-family: var(--f-num); font-weight: 800; font-size: 34px; line-height: 1.1; }
 .res.bare .big { color: var(--muted); }
 .res.set .big { color: var(--know); }
@@ -280,11 +313,13 @@ table.qt { width: 100%; border-collapse: collapse; font-size: 14.5px; line-heigh
 .qt td.set { color: var(--know); }
 .qt .set small { display: block; font-size: 12px; color: var(--muted); }
 
+@media (max-width: 700px) {
+  .flow > .actor.person .mind { margin-left: 0; }
+  .fork { display: none; }
+  .down.m { display: grid; }
+  .vs { grid-template-columns: minmax(0, 1fr); }
+}
 @media (max-width: 900px) {
-  .flow { grid-template-columns: minmax(0, 1fr); }
-  .flow .arr { transform: rotate(90deg); padding: 6px 0; }
-  .vs > .arr.to-set { display: none; }
-  .vs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .tile:not(:nth-child(3n)) { border-right: 0; }
   .tile:nth-child(odd) { border-right: 1px solid var(--line); }
@@ -464,7 +499,7 @@ const L = {
     yoyLbl: "前年同月比", cur: "今年", ly: "前年同月", stepOf: n => `${n} / 5`,
     partA: { kind: "分析の例", h: "テーブルをまたいで原因を掘る", p: "経営ダッシュボードの変化から問いを立て、テーブルを足しながら 5 段で絞り込む。答えは最後に出す。" },
     partB: { kind: "AI の振る舞いの例", h: "業務ルールが AI の答えを決める", p: "同じデータでも、どの指標を使うかで答えが変わる。その決まりはデータには書いていない。AI エージェントは Tableau Knowledge に登録した業務ルールを読んで、使う指標を決める。ルールで 1 つに決まれば、そのまま答える。決まらなければ、何を見たいかを聞き返す。",
-      actors: ["質問する人", "データソース", "AI エージェント", "ナレッジ（業務ルール）"], bare: "ナレッジなし", set: "ナレッジあり", fkey: ["データソース", "フィールド"] },
+      actors: ["質問する人", "データソース", "AI エージェント", "ナレッジ（業務ルール）"], bare: "ナレッジなし", set: "ナレッジあり", ans: "AI の答え", fkey: ["データソース", "フィールド"] },
     stockout: {
       title: "{asof:d}、人は来ているのに売上が落ちた",
       dash: "月次の経営ダッシュボード",
@@ -578,7 +613,7 @@ const L = {
     yoyLbl: "vs same month last year", cur: "This year", ly: "Same month last year", stepOf: n => `${n} / 5`,
     partA: { kind: "Analysis example", h: "Dig across tables for the cause", p: "A change on the business dashboard raises a question. Five steps narrow it down, adding tables on the way. The answer comes last." },
     partB: { kind: "AI behaviour examples", h: "Business rules decide the AI's answer", p: "The same data gives different answers depending on which metric you use. Those rules are not written in the data. The AI agent reads the business rules in Tableau Knowledge to decide which metric to use. When the rules settle on one, it answers directly. When they leave more than one, it asks what you want to see.",
-      actors: ["Person asking", "Data source", "AI agent", "Knowledge (business rules)"], bare: "Without Knowledge", set: "With Knowledge", fkey: ["Data source", "Field"] },
+      actors: ["Person asking", "Data source", "AI agent", "Knowledge (business rules)"], bare: "Without Knowledge", set: "With Knowledge", ans: "AI's answer", fkey: ["Data source", "Field"] },
     stockout: {
       title: "{asof:d}: visitors came, sales fell",
       dash: "Monthly business dashboard",
@@ -752,23 +787,29 @@ function renderText() {
   const mlegend = (c, id, years) => c.band ? `<div class="legend">${years ? `<span><i style="background:var(--hot)"></i>${fill(c.curLbl, id, true)}</span>` : ""}<span><i class="band"></i>${fill(c.band, id, true)}</span></div>` : "";
   const chat = (ch, id) => ch ? `<div class="chat"><div class="b ai"><span class="who">${ch.ai2}</span>${ch.ai}<ul>${ch.opts.map(o => `<li>${o}</li>`).join("")}</ul></div>
     <div class="b me"><span class="who">${ch.me2}</span>${ch.me}</div></div>` : "";
+  const AL = { ja: ["AI エージェントに聞く", "データソースだけで答えると", "ナレッジも読んで答えると"],
+    en: ["Asks the AI agent", "From the data source alone", "With the Knowledge too"] };
+  // answer card header: "AI's answer" and a bold with/without-Knowledge tag
+  const rlb = tag => `<span class="lb ans">${icon("agent")}${B.ans}<span class="kt">${tag}</span></span>`;
   const flow = (id, i, n) => {
     const c = t[id];
     return `<article class="case" id="${id}"><div class="chead"><span class="clbl">${t.caseLbl} ${i + 1} / ${n}</span><h3>${fill(c.title, id, true)}</h3><p class="ctag">${c.tag}</p></div>
       <div class="flow">
-        <div class="actor person">${icon("person")}<span class="nm">${c.who}</span><p class="bubble">${fill(c.ask, id, true)}</p>
+        <div class="actor person"><div class="who">${icon("person")}<span class="nm">${c.who}</span><p class="bubble">${fill(c.ask, id, true)}</p></div>
           <div class="mind"><span class="lb">${c.mind}</span><span class="big">${fill(c.mindBig, id, true)}</span><div class="mini" data-mini="${id}:mind"></div>${mlegend(c, id, true)}${how(c.mindSm, id)}</div></div>
-        <div class="arr in" aria-hidden="true">→</div>
-        <div class="actor agent">${icon("agent")}<span class="nm">${B.actors[2]}</span>
+        <div class="down" aria-hidden="true"><span class="al">${AL[lang][0]}</span></div>
+        <div class="actor agent"><div class="ahead">${icon("agent")}<span>${B.actors[2]}</span></div>
           <div class="inputs">
             <div class="actor src">${icon("db")}<span class="nm">${B.actors[1]}</span><p class="fkey">${B.fkey[0]} <b>·</b> ${B.fkey[1]}</p><div class="fields">${c.src.map(([d, f]) => `<span><b>${d} ·</b> ${f}</span>`).join("")}</div></div>
             <div class="actor kn">${icon("book")}<span class="nm">${B.actors[3]}</span>${c.kn.map(([g, r]) => `<p class="rule"><small>${g}</small>${r}</p>`).join("")}</div>
           </div></div>
-        <div class="arr to-bare" aria-hidden="true">→</div>
+        <div class="fork" aria-hidden="true"><i></i>
+          <div class="br"><b></b><span class="al">${AL[lang][1]}</span></div>
+          <div class="br k"><b></b><span class="al">${AL[lang][2]}</span></div></div>
+        <div class="down m" aria-hidden="true"></div>
         <div class="vs">
-          <div class="res bare"><span class="lb">${B.bare}</span><span class="big">${fill(c.bare.big, id, true)}</span><div class="mini" data-mini="${id}:bare"></div>${mlegend(c, id)}${how(c.bare.how, id)}</div>
-          <div class="arr to-set" aria-hidden="true">→</div>
-          <div class="res set"><span class="lb">${icon("book")}${B.set}</span>${chat(c.set.chat, id)}<span class="big">${fill(c.set.big, id, true)}</span><div class="mini" data-mini="${id}:set"></div>${mlegend(c, id)}${how(c.set.how, id)}</div>
+          <div class="res bare">${rlb(B.bare)}<span class="big">${fill(c.bare.big, id, true)}</span><div class="mini" data-mini="${id}:bare"></div>${mlegend(c, id)}${how(c.bare.how, id)}</div>
+          <div class="res set">${rlb(B.set)}${chat(c.set.chat, id)}<span class="big">${fill(c.set.big, id, true)}</span><div class="mini" data-mini="${id}:set"></div>${mlegend(c, id)}${how(c.set.how, id)}</div>
         </div>
       </div>
     </article>`;
