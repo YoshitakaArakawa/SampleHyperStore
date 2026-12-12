@@ -175,11 +175,16 @@ Check after each one: `python scripts/check_metadata.py --project "<marts projec
 | Data source | Field | Expected |
 |---|---|---:|
 | sales_orders | Units | 111,008 |
-| merchandising | Units / Order Lines | 115,435 / 71,007 |
+| merchandising | Units / Order Lines / Promoted SKUs | 115,435 / 71,007 / 199 |
 | shipments | Units | 110,762 |
 | returns_refunds | Requested Units / Received Units / Refunds | 7,944 / 6,704 / 907,537.58 |
 | web_analytics | Sessions / Transactions / Units Added to Cart | 455,057 / 24,484 / 191,594 |
-| billing | Gross Revenue | 13,347,403.19 |
+| support | Tickets / Resolved Tickets / CSAT | 6,587 / 6,556 / 3.9102 |
+| inventory | Stocked SKU-Days / Stockout SKU-Days / Net Stock Movement | 575,899 / 35,255 / 3,494 |
+| procurement | Units Ordered / Units Received / Units Accepted / Inbound Freight | 148,292 / 140,382 / 139,376 / 2,613,503.93 |
+| marketing | Spend / Platform Conversion Value / Sessions / Site Orders | 179,220.56 / 13,340,939.05 / 190,602 / 8,648 |
+| customers | Customers / Ordering Customers / Orders / Repeat Customers | 16,008 / 12,993 / 31,281 / 7,210 |
+| billing | Gross Revenue / Sales Target / Order Target | 13,347,403.19 / 13,635,600.00 / 31,502 |
 
 Then one split check per data source with a product attribute (for example Units by Category). If a measure shows the same value in every category, the data source has two base tables: redo step 3.3.
 

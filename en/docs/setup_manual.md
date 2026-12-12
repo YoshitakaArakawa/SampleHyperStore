@@ -146,16 +146,23 @@ The root table is where the relationship tree starts. Each data source must have
 
    | Data source | Field | Expected |
    |---|---|---:|
-   | billing | Gross Revenue | 13,347,403.19 |
+   | billing | Gross Revenue / Sales Target / Order Target | 13,347,403.19 / 13,635,600.00 / 31,502 |
    | sales_orders | Units | 111,008 |
-   | merchandising | Units / Order Lines | 115,435 / 71,007 |
+   | merchandising | Units / Order Lines / Promoted SKUs | 115,435 / 71,007 / 199 |
    | shipments | Units | 110,762 |
    | returns_refunds | Requested Units / Received Units / Refunds | 7,944 / 6,704 / 907,537.58 |
    | web_analytics | Sessions / Transactions / Units Added to Cart | 455,057 / 24,484 / 191,594 |
+   | support | Tickets / Resolved Tickets / CSAT | 6,587 / 6,556 / 3.9102 |
+   | inventory | Stocked SKU-Days / Stockout SKU-Days / Net Stock Movement | 575,899 / 35,255 / 3,494 |
+   | procurement | Units Ordered / Units Received / Units Accepted / Inbound Freight | 148,292 / 140,382 / 139,376 / 2,613,503.93 |
+   | marketing | Spend / Platform Conversion Value / Sessions / Site Orders | 179,220.56 / 13,340,939.05 / 190,602 / 8,648 |
+   | customers | Customers / Ordering Customers / Orders / Repeat Customers | 16,008 / 12,993 / 31,281 / 7,210 |
 
    sales_orders and merchandising are composed the same way, but their Units differ: sales_orders excludes cancelled units, merchandising includes them.
 
-3. **One root**: In the five data sources that include products (all except web_analytics), split by product category: Gross Revenue for billing, Units for the others. If every category shows the same value, the data source has two roots: redo 2-1 from item 2.
+   Sessions in marketing counts only sessions stamped with a campaign, so it is lower than Sessions in web_analytics.
+
+3. **One root**: In the seven data sources that include products (billing, sales_orders, merchandising, shipments, returns_refunds, inventory and procurement), split by product category: Gross Revenue for billing, Stocked SKU-Days for inventory, Units Ordered for procurement, Units for the others. If every category shows the same value, the data source has two roots: redo 2-1 from item 2.
 
 ---
 
