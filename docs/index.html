@@ -269,6 +269,11 @@ svg { width: 100%; height: auto; display: block; overflow: visible; }
 .res .lb { font-size: 12.5px; color: var(--muted); display: flex; gap: 6px; align-items: center; }
 .res.set .lb { color: var(--know); }
 .res .lb svg { width: 16px; height: 16px; }
+/* answer header: "AI's answer" plus a bold with/without-Knowledge tag */
+.res .lb.ans { color: var(--ink); font-size: 14px; font-weight: 700; gap: 8px; margin-bottom: 4px; }
+.res .lb.ans svg { width: 20px; height: 20px; }
+.res .kt { font-size: 13px; font-weight: 700; line-height: 1.5; padding: 1px 10px; border-radius: 999px; background: var(--surface); color: var(--ink); border: 1.5px solid var(--edge); }
+.res.set .kt { background: var(--know); color: var(--bg); border-color: var(--know); }
 .res .big { font-family: var(--f-num); font-weight: 800; font-size: 34px; line-height: 1.1; }
 .res.bare .big { color: var(--muted); }
 .res.set .big { color: var(--know); }
@@ -500,7 +505,7 @@ const L = {
     yoyLbl: "前年同月比", cur: "今年", ly: "前年同月", stepOf: n => `${n} / 5`,
     partA: { kind: "分析の例", h: "テーブルをまたいで原因を掘る", p: "経営ダッシュボードの変化から問いを立て、テーブルを足しながら 5 段で絞り込む。答えは最後に出す。" },
     partB: { kind: "AI の振る舞いの例", h: "業務ルールが AI の答えを決める", p: "同じデータでも、どの指標を使うかで答えが変わる。その決まりはデータには書いていない。AI エージェントは Tableau Knowledge に登録した業務ルールを読んで、使う指標を決める。ルールで 1 つに決まれば、そのまま答える。決まらなければ、何を見たいかを聞き返す。",
-      actors: ["質問する人", "データソース", "AI エージェント", "ナレッジ（業務ルール）"], bare: "ナレッジなし", set: "ナレッジあり", fkey: ["データソース", "フィールド"] },
+      actors: ["質問する人", "データソース", "AI エージェント", "ナレッジ（業務ルール）"], bare: "ナレッジなし", set: "ナレッジあり", ans: "AI の答え", fkey: ["データソース", "フィールド"] },
     stockout: {
       title: "{asof:d}、人は来ているのに売上が落ちた",
       dash: "月次の経営ダッシュボード",
@@ -614,7 +619,7 @@ const L = {
     yoyLbl: "vs same month last year", cur: "This year", ly: "Same month last year", stepOf: n => `${n} / 5`,
     partA: { kind: "Analysis example", h: "Dig across tables for the cause", p: "A change on the business dashboard raises a question. Five steps narrow it down, adding tables on the way. The answer comes last." },
     partB: { kind: "AI behaviour examples", h: "Business rules decide the AI's answer", p: "The same data gives different answers depending on which metric you use. Those rules are not written in the data. The AI agent reads the business rules in Tableau Knowledge to decide which metric to use. When the rules settle on one, it answers directly. When they leave more than one, it asks what you want to see.",
-      actors: ["Person asking", "Data source", "AI agent", "Knowledge (business rules)"], bare: "Without Knowledge", set: "With Knowledge", fkey: ["Data source", "Field"] },
+      actors: ["Person asking", "Data source", "AI agent", "Knowledge (business rules)"], bare: "Without Knowledge", set: "With Knowledge", ans: "AI's answer", fkey: ["Data source", "Field"] },
     stockout: {
       title: "{asof:d}: visitors came, sales fell",
       dash: "Monthly business dashboard",
@@ -790,6 +795,8 @@ function renderText() {
     <div class="b me"><span class="who">${ch.me2}</span>${ch.me}</div></div>` : "";
   const AL = { ja: ["AI エージェントに聞く", "データソースだけで答えると", "ナレッジも読んで答えると"],
     en: ["Asks the AI agent", "From the data source alone", "With the Knowledge too"] };
+  // answer card header: "AI's answer" and a bold with/without-Knowledge tag
+  const rlb = tag => `<span class="lb ans">${icon("agent")}${B.ans}<span class="kt">${tag}</span></span>`;
   const flow = (id, i, n) => {
     const c = t[id];
     return `<article class="case" id="${id}"><div class="chead"><span class="clbl">${t.caseLbl} ${i + 1} / ${n}</span><h3>${fill(c.title, id, true)}</h3><p class="ctag">${c.tag}</p></div>
@@ -807,8 +814,8 @@ function renderText() {
           <div class="br k"><b></b><span class="al">${AL[lang][2]}</span></div></div>
         <div class="down m" aria-hidden="true"></div>
         <div class="vs">
-          <div class="res bare"><span class="lb">${B.bare}</span><span class="big">${fill(c.bare.big, id, true)}</span><div class="mini" data-mini="${id}:bare"></div>${mlegend(c, id)}${how(c.bare.how, id)}</div>
-          <div class="res set"><span class="lb">${icon("book")}${B.set}</span>${chat(c.set.chat, id)}<span class="big">${fill(c.set.big, id, true)}</span><div class="mini" data-mini="${id}:set"></div>${mlegend(c, id)}${how(c.set.how, id)}</div>
+          <div class="res bare">${rlb(B.bare)}<span class="big">${fill(c.bare.big, id, true)}</span><div class="mini" data-mini="${id}:bare"></div>${mlegend(c, id)}${how(c.bare.how, id)}</div>
+          <div class="res set">${rlb(B.set)}${chat(c.set.chat, id)}<span class="big">${fill(c.set.big, id, true)}</span><div class="mini" data-mini="${id}:set"></div>${mlegend(c, id)}${how(c.set.how, id)}</div>
         </div>
       </div>
     </article>`;
