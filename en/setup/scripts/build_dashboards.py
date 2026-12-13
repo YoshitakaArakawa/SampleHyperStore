@@ -8,8 +8,9 @@ The three workbooks, one dashboard each, show November 2025 at a glance:
 The text follows the dataset: English with the English edition, Japanese with --data ../../ja (whose
 column names and values are Japanese). The script:
   1. Downloads the .tds (no extract) of the 10 rpt_ data sources it uses from the rpt_ project and
-     looks up each field it needs there: a column by its name, a calculated field by its name in
-     rpt_layer.json. The internal names of calculated fields therefore need not be known beforehand.
+     looks up each field it needs there: a column by its name, a calculated field by its name as
+     published (JA_CALCS holds the Japanese names). The internal names of calculated fields therefore
+     need not be known beforehand.
   2. Writes the three .twb files to setup/work/dashboards/.
   3. Publishes them to --project. A workbook that already exists there is skipped unless --overwrite
      is given.
@@ -21,7 +22,7 @@ Usage (from en/setup):
 
 --dry-run downloads the .tds files and writes the .twb files, without publishing.
 Sign-in: scripts/tableau_auth.py (browser sign-in; .env holds SERVER and SITE_NAME only).
-The dashboards are fixed at 1200 x 900 px and at the months of the sample data (2024-01 to 2025-11).
+The dashboards are fixed at 1200 x 900 px. The charts show 2024-01 to 2025-11; the KPIs, November 2025.
 """
 from __future__ import annotations
 
@@ -579,6 +580,11 @@ def workbook(title, dash_name, note, dss, kpis, charts, col_widths):
 
 
 # ----------------------------------------------------------------- fields of the published data sources
+def unbracket(name: str) -> str:
+    """[order_date] -> order_date. A name without the outer brackets is kept as it is."""
+    return name[1:-1] if name.startswith("[") and name.endswith("]") else name
+
+
 class Source:
     """One rpt_ data source as published: its content URL and the field names of its .tds."""
 
@@ -589,12 +595,12 @@ class Source:
         self.captions: dict[str, list[str]] = {}
         for el in root.iter():
             if el.tag == "column" and el.get("name"):
-                n = el.get("name")[1:-1]
+                n = unbracket(el.get("name"))
                 self.names.add(n)
                 if el.get("caption"):
                     self.captions.setdefault(el.get("caption"), []).append(n)
             elif el.get("current-name"):
-                self.names.add(el.get("current-name")[1:-1])
+                self.names.add(unbracket(el.get("current-name")))
 
     def col(self, en: str) -> str:
         n = JA_COLUMNS[en] if LANG == "ja" else en
@@ -787,7 +793,7 @@ def build(src: dict) -> dict[str, str]:
         titled(bar("カテゴリ別の問い合わせ（2025年11月）", sp, cat, t25, "問い合わせ件数", flag=surge),
                "カテゴリ別の問い合わせ（2025年11月）", [(RED, "前年の1.5倍以上")], wrap=True),
         titled(line("欠品率（倉庫別・月ごと）", inv, [(sor, MAIN)], snd, "欠品率", color_dim=wh),
-               "欠品率（倉庫別・月ごと）", [(ACCENT, "東倉庫"), (MAIN, "中央倉庫"), (BAR, "西倉庫")], wrap=True),
+               "欠品率（倉庫別・月ごと）", [(ACCENT, "東倉庫"), (MAIN, "中央倉庫"), (LIGHT, "西倉庫")], wrap=True),
         titled(line("返品申請数量（申請月ごと）", rt, [(rqu, MAIN)], rqd, "返品申請数量"), "返品申請数量（申請月ごと）"),
         titled(bar("返品理由別の申請数量（2025年11月）", rt, rsn, rqu, "返品申請数量", month=(rqd, "2025-11-01")),
                "返品理由別の申請数量（2025年11月）")]

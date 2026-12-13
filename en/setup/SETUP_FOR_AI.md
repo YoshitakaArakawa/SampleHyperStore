@@ -202,7 +202,7 @@ python scripts/build_dashboards.py --rpt-project "<rpt_ project path>" --project
 ```
 
 - The text follows the dataset: English by default, Japanese with `--data ../../ja`.
-- The script downloads the 10 rpt_ data sources it uses (all but procurement) and looks up each field by name. If a data source was changed so that a field is missing, it stops with `no column` or `expected one field named` before publishing.
+- The script downloads the 10 rpt_ data sources it uses (all but procurement) and looks up each field by name. If a field is not found, it stops with `no column` or `expected one field named` before publishing. Check in this order: `--data` matches the edition the rpt_ data sources were composed from; `--rpt-project` is the right project; only then, the data source was changed after step 2. Composing it again with `compose_rpt.py --overwrite` fixes that, but drops changes made in the web editor (step 4).
 - A workbook that already exists in the project is skipped. `--overwrite` replaces it.
 - `--dry-run` writes the .twb files to `work/dashboards/` and publishes nothing.
 
