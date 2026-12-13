@@ -8,18 +8,15 @@ This guide puts SampleHyperStore on Tableau Cloud without an AI agent or Tableau
 |---|---|---|---|
 | 0 | Prepare | Script, you | The raw and marts projects |
 | 1 | Publish the raw layer | Script | 24 data sources `SampleHyperStore - <table>` |
-| 2 | Compose the department layer | You (web editor) | 11 data sources `rpt_samplehyperstore__<department>` |
-| 3 | Describe the calculated fields | Script, you | Descriptions on the department layer's calculated fields |
+| 2 | Compose the department layer | Script | 11 data sources `rpt_samplehyperstore__<department>`, with calculated fields and descriptions |
+| 3 | Check the department layer | Script, you | — |
 | 4 | Set up Tableau Knowledge (optional) | You (web UI) | A knowledge graph and 32 Business Preferences |
 | 5 | Try it | You | — |
-
-Go through steps 2 and 3 with billing first, then do the other five.
 
 ## What you need
 
 - Tableau Cloud with the Creator role and permission to publish to a project
 - Python 3.10 or later
-- Access to the Tableau web editor (steps 2 to 4)
 - Tableau+ (step 4 only)
 
 ## Terms and values to replace
@@ -31,7 +28,7 @@ Go through steps 2 and 3 with billing first, then do the other five.
 | `<parent project>` | Where the projects go: the path of an existing project, from the top level, with `/` between levels (for example `Sandbox/Team A`) |
 | `<raw path>`, `<marts path>` | The two paths printed at the end of step 0. Paste them as they are |
 
-For the Japanese edition, add `--data ../../ja` to every script; see `ja/docs/setup_manual.md`.
+For the Japanese edition, add `--data ../../ja` to `publish_raw.py`, `compose_rpt.py` and `check_metadata.py` (not `create_projects.py`); see `ja/docs/setup_manual.md`.
 
 ---
 
@@ -96,7 +93,7 @@ To load regenerated CSVs into raw data sources that already exist, do not publis
 ### How to check
 
 - `publish_raw.py` ends with `done`.
-- Check the descriptions with the command below. It passes when every data source shows `described n/n` and the last line is `all present`.
+- Check the descriptions with the command below. It passes when every data source shows `columns n/n` and `described n/n`, and the last line is `all present`.
 
   ```
   python scripts/check_metadata.py --project "<raw path>" --layer raw
@@ -106,9 +103,9 @@ To load regenerated CSVs into raw data sources that already exist, do not publis
 
 ## Step 2. Compose the department layer
 
-Build the 11 department data sources one at a time in the Tableau web editor. `setup/metadata/rpt_layer.json` holds how to compose them and their calculated fields.
+Build the 11 department data sources with the script: it composes them from the raw layer and publishes them. `setup/metadata/rpt_layer.json` holds how to compose them, their calculated fields and descriptions; you do not need the web editor.
 
-| Data source | Root table | Relationships (→ points to the table you add; the key is in brackets) |
+| Data source | Root table | Relationships (→ points to the table added; the key is in brackets) |
 |---|---|---|
 | rpt_samplehyperstore__billing | invoices | invoices →(Invoice Id) invoice_lines →(Product Id) products; invoice_lines →(Invoice Line Id) credit_memos; invoices →(Sales Region Id, Channel, Fiscal Month) sales_targets; invoices →(Order Id) orders |
 | rpt_samplehyperstore__sales_orders | products | products →(Product Id) order_lines →(Order Id) orders |
@@ -122,21 +119,28 @@ Build the 11 department data sources one at a time in the Tableau web editor. `s
 | rpt_samplehyperstore__marketing | campaigns | campaigns →(Campaign Id) campaign_daily; campaigns →(Promotion Id) promotions; campaigns →(Campaign Id) web_sessions |
 | rpt_samplehyperstore__customers | customers | customers →(Customer Id) orders; customers →(Customer Id) web_sessions |
 
-The root table is where the relationship tree starts. Each data source must have exactly one.
+The root table is where the relationship tree starts. Each data source has exactly one.
 
-### 2-1. Compose
+### What to do
 
-1. **Connect to the root**: New → Published Data Source → "On this site", connect to the root's raw data source (`SampleHyperStore - <root>`), and open the Data Source tab.
-2. **Add tables and draw relationships**: Add the other tables one at a time with "Add published data source", in the order of `parent_tables` in the JSON, skipping the root. Draw each relationship right after adding the table.
-   - Always draw from the "+" at the right edge of a table already in the tree to the new table. Drawing the other way makes a second root.
-   - Pick the keys from the table above. No dashed line or "!" may remain.
-3. **Check column names**: When column names collide, the table added later gets ` (<table>.csv)` appended. In sales_orders, check that the data pane has `Order Id (order_lines.csv)`: the calculated field "Fulfillable Orders" uses that name.
-4. **Create the calculated fields**: Copy each name and formula in `calculated_fields` exactly, through the data pane menu (▾) → Create Calculated Field. Check that it says "The calculation is valid."
-5. **Publish**: Name it `rpt_samplehyperstore__<department>`. In the dialog, change the project to marts (it defaults to raw). Leave "Embed credentials" off.
+Run with `--dry-run` first. It downloads the raw data sources' definitions and writes the department data sources' files to `work/compose/`, without publishing. Unlike the dry run in step 1, it signs in to download. If there are no errors, run it again without `--dry-run`.
 
-### 2-2. Check
+```
+python scripts/compose_rpt.py --raw-project "<raw path>" --project "<marts path>" --dry-run
+python scripts/compose_rpt.py --raw-project "<raw path>" --project "<marts path>"
+```
 
-1. **Calculated fields**: The command below passes when the data source you built shows `formula match n/n`. Data sources you have not built yet show `[missing]`; that is expected along the way.
+To build one data source first, add `--datasources billing`. A data source that already exists in marts is skipped; `--overwrite` rebuilds it from the JSON, and changes made in the web editor since are lost.
+
+The script prints `[publish] <name>: <id>` for each data source. It succeeded when the run ends without an error and without a last line `not composed: [...]`. A data source that already exists shows `[skip]` instead of `[publish]`.
+
+---
+
+## Step 3. Check the department layer
+
+### How to check
+
+1. **Calculated fields and descriptions**: The command below passes when every data source shows `calculated fields n/n`, `formula match n/n` and `described n/n`, and the last line is `all present`.
 
    ```
    python scripts/check_metadata.py --project "<marts path>" --layer rpt
@@ -162,35 +166,9 @@ The root table is where the relationship tree starts. Each data source must have
 
    Sessions in marketing counts only sessions stamped with a campaign, so it is lower than Sessions in web_analytics.
 
-3. **One root**: In the seven data sources that include products (billing, sales_orders, merchandising, shipments, returns_refunds, inventory and procurement), split by product category: Gross Revenue for billing, Stocked SKU-Days for inventory, Units Ordered for procurement, Units for the others. If every category shows the same value, the data source has two roots: redo 2-1 from item 2.
+3. **Relationships**: In the seven data sources that include products (billing, sales_orders, merchandising, shipments, returns_refunds, inventory and procurement), split by the product's `Category`: Gross Revenue for billing, Stocked SKU-Days for inventory, Units Ordered for procurement, Units for the others. If every category shows the same value, the relationship is not working: check the keys in `rpt_layer.json` and run step 2 again for that data source with `--overwrite`.
 
----
-
-## Step 3. Describe the calculated fields
-
-The web editor cannot write field descriptions. Add them in two steps.
-
-### What to do
-
-1. Write the descriptions with the script. Pass the data source names without `rpt_samplehyperstore__`, separated by spaces (for example `billing`, or `sales_orders shipments`). Leave `--datasources` out to do all 11. The relationships drop for a moment.
-
-   ```
-   python scripts/describe_rpt.py --project "<marts path>" --datasources billing
-   ```
-
-2. Open the data source again from its page, then Edit → Publish → same name and project → Overwrite, without changes. This restores the relationships and keeps the descriptions.
-   - Do not use an editor tab that was open before you ran the script in item 1: it would publish the old version.
-   - If Publish does nothing on the first click, click again.
-
-### How to check
-
-- The command below passes when the data source shows `described n/n`.
-
-  ```
-  python scripts/check_metadata.py --project "<marts path>" --layer rpt
-  ```
-
-- The totals from 2-2 still match.
+The department data sources open in the web editor like any other, and you can edit them there and publish them over themselves.
 
 ---
 
@@ -220,7 +198,7 @@ Tableau Knowledge tells AI agents what to use when. It requires Tableau+.
 
 The setup is complete, without any AI so far.
 
-- To check in Tableau only: the totals table in 2-2 is the check.
+- To check in Tableau only: the totals table in step 3 is the check.
 - To try it with an AI agent: ask an AI agent connected through Tableau MCP the questions in [`questions.md`](questions.md). See your agent's documentation for connecting Tableau MCP.
 
 When you are done, remove the saved sign-in. It is stored outside the repository (`%LOCALAPPDATA%\samplehyperstore` on Windows, `~/.config/samplehyperstore` elsewhere).
@@ -236,9 +214,9 @@ python scripts/tableau_auth.py logout
 | Symptom | What to do |
 |---|---|
 | `publish_raw.py` ends with `check these tables: [...]` instead of `done` | On the first publish: run again with `--tables` for those tables (for example `--tables orders`); if a data source for that table already exists in raw, delete it in the web UI first. When the rpt_ data sources are already built on it, do not delete it (a new data source gets a new id and the rpt_ data sources lose the table): look up the table in `work/raw/report.json` and follow "Data sources that already exist" in step 1 of [`setup/SETUP_FOR_AI.md`](../setup/SETUP_FOR_AI.md). |
-| `check_metadata.py` shows `[missing]` | Right after publishing, wait a few minutes and run it again. Also check that the last level of the project path (raw or marts) is right. |
-| Totals do not match | Review 2-1 items 2 (direction of the line) and 3 (column names with ` (<table>.csv)`). |
-| Step 3 fails with an error saying the data source is connected only to published data sources | Item 2 of step 3 (the overwrite) has not been done yet. |
+| `check_metadata.py` shows `[missing]` | Right after publishing, wait a few minutes and run it again. Also check the project path, level by level from the top. |
+| `compose_rpt.py` shows `[missing] ... raw data sources not in ...` and ends with `not composed` | The raw layer is incomplete or `--raw-project` points elsewhere. Run step 1 for the missing tables, or fix the path. |
+| Totals do not match | Check that the raw layer passes the check in step 1, then run step 2 again for that data source with `--overwrite`. |
 
 ## Notes
 

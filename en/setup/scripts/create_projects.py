@@ -6,7 +6,7 @@ Usage (from en/setup):
 
 Needs permission to create projects under --parent (site admin, or project leader of the parent).
 If it is refused, create the same three projects in the web UI (Explore -> New -> Project).
-Prints the two project paths to pass to publish_raw.py and describe_rpt.py.
+Prints the two project paths to pass to publish_raw.py and compose_rpt.py.
 """
 from __future__ import annotations
 

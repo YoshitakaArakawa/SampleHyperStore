@@ -53,7 +53,7 @@ def norm(s: str | None) -> str:
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--project", required=True, help="project path; only its last level is matched")
+    ap.add_argument("--project", required=True, help='project path, levels separated by "/"')
     ap.add_argument("--layer", choices=["raw", "rpt"], required=True)
     ap.add_argument("--name-format", default="SampleHyperStore - {table}", help=argparse.SUPPRESS)  # test runs only
     ap.add_argument("--data", help="dataset folder (default: en)")
@@ -61,8 +61,7 @@ def main():
     a = ap.parse_args()
 
     from tableau_auth import signed_in_server
-    project_name = a.project.rstrip("/").split("/")[-1]
-    from publish_raw import dataset_dir
+    from publish_raw import dataset_dir, find_project
     meta = dataset_dir(a.data) / "setup" / "metadata"
     if a.layer == "raw":
         spec = json.loads((meta / "raw_layer.json").read_text(encoding="utf-8"))
@@ -73,8 +72,13 @@ def main():
                     for k, v in spec.items() if not k.startswith("_")}
 
     with signed_in_server() as server:
+        import tableauserverclient as TSC
+        # The Metadata API gives only the project's own name, and another project can have the same name
+        # (every setup has a "marts"), so match the data sources by the ids REST lists for the full path.
+        project = find_project(server, a.project)
+        ids = {d.id for d in TSC.Pager(server.datasources) if d.project_id == project.id}
         data = graphql(server, QUERY, {"names": list(expected)})
-    got = {d["name"]: d for d in data["publishedDatasources"] if d["projectName"] == project_name}
+    got = {d["name"]: d for d in data["publishedDatasources"] if d["luid"] in ids}
 
     ok = True
     for name, exp in expected.items():
@@ -97,7 +101,7 @@ def main():
             described = [c for c in have if (fields[c["name"]].get("description") or "").strip() == c["description"]]
             line = (f"calculated fields {len(have)}/{len(calcs)}, formula match {len(same)}/{len(calcs)}, "
                     f"described {len(described)}/{len(calcs)}")
-            ok &= len(same) == len(calcs)
+            ok &= len(same) == len(calcs) and len(described) == len(calcs) and bool(d.get("description"))
         print(f"[{name}] {line}; data source description {'set' if d.get('description') else 'empty'}")
     print("all present" if ok else "some items are missing (see above)")
     sys.exit(0 if ok else 1)
