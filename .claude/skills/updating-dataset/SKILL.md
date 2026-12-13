@@ -7,7 +7,7 @@ description: Guides a maintainer through changing the SampleHyperStore dataset a
 
 ## Rules
 
-- **Ask the user before anything that writes to Tableau**: `publish_raw.py`, `describe_rpt.py`, a republish from the web editor, a deletion, a Knowledge write. Name the project and the data sources, and wait for a yes.
+- **Ask the user before anything that writes to Tableau**: `publish_raw.py`, `compose_rpt.py`, a republish from the web editor, a deletion, a Knowledge write. Name the project and the data sources, and wait for a yes.
 - **Keep the planted events out of the files.** What the events are lives only in `tools/generator/world_spec.yaml` and the git-ignored `tools/generator/answer_key/`. Do not copy it into `en/`, `ja/`, commit messages or this skill: the agent under test can read them.
 - **Edit English and Japanese as a pair.** Only `ja/csv/`, `ja/columns.yaml` and `ja/SHA256SUMS` are generated (by `tools/build_ja/build_jp.py`). The Japanese metadata JSON and docs are translated by hand.
 - **Never edit a CSV by hand.** CSVs come from the generator and are checked against `SHA256SUMS`.
@@ -38,8 +38,8 @@ One request can be several kinds. Do them in the order B → A → C: A moves th
 4. Update the documents in the "A" rows of touchpoints.md: counts, table lists, the ER and join diagrams, `data_dictionary.md`, the showcase page.
 5. Run the [final check](#final-check).
 6. On Tableau, after the user agrees:
-   - Adding: `SETUP_FOR_AI.md` step 1 with `--tables <table>`, then steps 3–4 for each affected rpt_ data source.
-   - Removing: delete the raw data source in the web UI, and recompose the rpt_ data sources that used it.
+   - Adding: `SETUP_FOR_AI.md` step 1 with `--tables <table>`. Then, for each affected rpt_ data source, `compose_rpt.py --datasources <dept> --overwrite` (step 2) and the checks of step 3.
+   - Removing: recompose the rpt_ data sources that used the table with `compose_rpt.py --overwrite`, then delete the raw data source in the web UI.
    - Either way, recreate the Knowledge graph over the new set of data sources (step 6).
    - Replace the expected totals in `SETUP_FOR_AI.md` and both `setup_manual.md` with the values Tableau returns.
 
@@ -65,8 +65,7 @@ One request can be several kinds. Do them in the order B → A → C: A moves th
 3. Run the [final check](#final-check).
 4. On Tableau, after the user agrees:
    - Raw column or data source descriptions, or default aggregations: `publish_raw.py --tables <table> --update` (rewrites the existing data sources in place; their ids stay, so the rpt_ data sources keep working). It also drops a leftover "Number of Records" field; then republish each rpt_ data source that uses the table from the web editor without changes, and the field disappears there too.
-   - rpt_ data source descriptions and calculated-field descriptions: `describe_rpt.py`, then the republish (`SETUP_FOR_AI.md` step 4).
-   - Relationships or calculated fields: rebuild or edit the data source in the web editor (step 3), then step 4.
+   - rpt_ data sources (relationships, calculated fields, their descriptions, the data source description): `compose_rpt.py --datasources <dept> --overwrite` (`SETUP_FOR_AI.md` step 4). It replaces the data source with what the JSON says, so an edit made only in the web editor is lost.
    - Business Preferences: change or delete the item in the knowledge graph's web UI; new items as in step 6. Wait about 15 minutes after the last publish.
    - Confirm with `check_metadata.py`.
 
