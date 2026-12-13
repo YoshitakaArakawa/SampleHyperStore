@@ -2,7 +2,7 @@
 
 AI エージェントや Tableau MCP を使わずに、SampleHyperStore の日本語版を Tableau Cloud に載せる手順です。AI エージェント向けの手順書 [`en/setup/SETUP_FOR_AI.md`](../../en/setup/SETUP_FOR_AI.md) と同じ内容を、人が順に進められる形にしています。
 
-日本語版のセットアップは、まだ通しで検証していません。英語版では、生の層の最初の 12 本と部門の層の billing 1 本を新しいプロジェクトで確かめ、残りの 12 本と部門の層は既存のセットアップに追加して確かめています。
+日本語版のセットアップは、まだ通しで検証していません。英語版では、生の層の最初の 12 本を新しいプロジェクトで確かめ、残りの 12 本は既存のセットアップに追加して確かめています。部門の層の 11 本は、英語版で `compose_rpt.py` を使って新しいプロジェクトに作り、合計の値を確かめています（2026年12月）。
 
 ## 全体の流れ
 
@@ -10,18 +10,15 @@ AI エージェントや Tableau MCP を使わずに、SampleHyperStore の日�
 |---|---|---|---|
 | 0 | 準備する | スクリプト・あなた | raw と marts の2つのプロジェクト |
 | 1 | 生の層をパブリッシュする | スクリプト | 24 データソース `SampleHyperStore - <テーブル名>` |
-| 2 | 部門の層を組む | あなた（Web エディター） | 11 データソース `rpt_samplehyperstore__<部門名>` |
-| 3 | 計算フィールドに説明を付ける | スクリプト・あなた | 部門の層の計算フィールドの説明 |
+| 2 | 部門の層を組む | スクリプト | 11 データソース `rpt_samplehyperstore__<部門名>`（計算フィールドと説明つき） |
+| 3 | 部門の層を確かめる | スクリプト・あなた | — |
 | 4 | Tableau Knowledge を設定する（任意） | あなた（Web の画面） | ナレッジグラフとビジネス設定 32 件 |
 | 5 | 試す | あなた | — |
-
-手順2と3は、最初は billing の1本で通し、うまくいったら残りの5本に進むと安全です。
 
 ## 必要なもの
 
 - Tableau Cloud の Creator ロールと、プロジェクトにパブリッシュする権限
 - Python 3.10 以上
-- Tableau の Web エディターを操作できること（手順2〜4）
 - Tableau+（手順4を行う場合のみ）
 
 ## 用語と置き換える値
@@ -107,7 +104,7 @@ python scripts/publish_raw.py --project "<raw のパス>" --data ../../ja
 
 ## 手順2. 部門の層を組む
 
-部門の層の11本を、Tableau の Web エディターで1本ずつ作ります。組み方と計算フィールドは `ja/setup/metadata/rpt_layer.json` に書かれています。画面の名前は英語の画面で確かめた操作を元にしており、括弧内は英語の画面での名前です。
+部門の層の11本を、スクリプトで生の層から組み立ててパブリッシュします。組み方・計算フィールド・説明は `ja/setup/metadata/rpt_layer.json` に書かれています。Web エディターは使いません。
 
 | データソース | ルートのテーブル | 関係（→ の右がつなぐ先、括弧はキー） |
 |---|---|---|
@@ -123,21 +120,26 @@ python scripts/publish_raw.py --project "<raw のパス>" --data ../../ja
 | rpt_samplehyperstore__marketing | campaigns | campaigns →（キャンペーンID）campaign_daily。campaigns →（販促ID）promotions。campaigns →（キャンペーンID）web_sessions |
 | rpt_samplehyperstore__customers | customers | customers →（顧客ID）orders。customers →（顧客ID）web_sessions |
 
-ルートのテーブルは、関係のツリーの起点になるテーブルです。1つのデータソースに、ルートは必ず1つだけにします。
+ルートのテーブルは、関係のツリーの起点になるテーブルです。1つのデータソースに、ルートは1つだけです。
 
-### 2-1. 組む
+### やること
 
-1. **ルートにつなぐ**: 「新規」（New）→「パブリッシュ済みデータソース」（Published Data Source）→「このサイト上」（On this site）で、ルートのテーブルの生の層（`SampleHyperStore - <ルート>`）につなぎ、データソースのタブを開きます。
-2. **テーブルを足して線を引く**: JSON の `parent_tables` の並び順に、残りのテーブルを1つずつ「パブリッシュ済みデータソースを追加」（Add published data source）で足します。1つ足すごとに、すぐ関係の線を引きます。
-   - 線は必ず、ツリーにすでにあるテーブルの右端の「+」から、新しいテーブルへ引きます。逆向きに引くとルートが2つになります。
-   - キーは上の表のとおりに選びます。破線や「!」が残っていないことを確かめます。
-3. **列名を確かめる**: 列名が重なると、後から足した側に ` (<テーブル名>.csv)` が付きます。sales_orders では、データペインに `注文ID (order_lines.csv)` があることを確かめます。計算フィールド「出荷可能注文数」がこの名前を使います。
-4. **計算フィールドを作る**: JSON の `calculated_fields` を、名前と式をそのまま写して作ります。データペインのメニュー（▾）→「計算フィールドの作成」（Create Calculated Field）から作り、「計算は有効です」（The calculation is valid）と出ることを確かめます。
-5. **パブリッシュする**: 名前は `rpt_samplehyperstore__<部門名>` にします。ダイアログで保存先のプロジェクトを marts に選び直します（既定は raw）。「資格情報を埋め込む」（Embed credentials）はオフのままにします。
+まず `--dry-run` で実行します。このモードは、生の層の定義をダウンロードして部門の層のファイルを `work/compose/` に書くだけで、パブリッシュはしません。エラーが出なければ、`--dry-run` を外して実行します。
 
-### 2-2. 確かめる
+```
+python scripts/compose_rpt.py --raw-project "<raw のパス>" --project "<marts のパス>" --data ../../ja --dry-run
+python scripts/compose_rpt.py --raw-project "<raw のパス>" --project "<marts のパス>" --data ../../ja
+```
 
-1. **計算フィールド**: 次のコマンドで、作ったデータソースの `formula match 件数/件数` が揃えば合格です。まだ作っていないデータソースは `[missing]` と出ますが、途中ではそれで正常です。
+1本だけ先に作るときは、`--datasources billing` を付けます。marts にすでにあるデータソースは飛ばします。`--overwrite` を付けると JSON から作り直します。その場合、Web エディターで加えた変更は消えます。
+
+---
+
+## 手順3. 部門の層を確かめる
+
+### 確かめ方
+
+1. **計算フィールドと説明**: 次のコマンドで、各データソースの `formula match 件数/件数` と `described 件数/件数` が揃い、最後に `all present` と出れば合格です。
 
    ```
    python scripts/check_metadata.py --project "<marts のパス>" --layer rpt --data ../../ja
@@ -163,35 +165,9 @@ python scripts/publish_raw.py --project "<raw のパス>" --data ../../ja
 
    marketing のセッション数は、キャンペーンが付いたセッションだけを数えます。そのため web_analytics のセッション数より少なくなります。
 
-3. **ルートが1つか**: products を含む7本（billing、sales_orders、merchandising、shipments、returns_refunds、inventory、procurement）を、商品のカテゴリーで分けます。billing は総売上、inventory は在庫管理SKU日数、procurement は発注数量合計、ほかは数量を使います。すべてのカテゴリーで同じ値が出たら、ルートが2つになっています。2-1 の2からやり直します。
+3. **ルートが1つか**: products を含む7本（billing、sales_orders、merchandising、shipments、returns_refunds、inventory、procurement）を、商品のカテゴリーで分けます。billing は総売上、inventory は在庫管理SKU日数、procurement は発注数量合計、ほかは数量を使います。すべてのカテゴリーで同じ値が出たら、関係が効いていません。`rpt_layer.json` のキーを確かめ、そのデータソースについて手順2を `--overwrite` 付きでやり直します。
 
----
-
-## 手順3. 計算フィールドに説明を付ける
-
-Web エディターでは、計算フィールドに説明を書けません。スクリプトと Web エディターの2段で付けます。
-
-### やること
-
-1. スクリプトで説明を書き込みます。`--datasources` には、データソース名から `rpt_samplehyperstore__` を除いた名前を、スペース区切りで渡します（例: `billing`、`sales_orders shipments`）。省くと11本すべてが対象になります。この時点で、データソースの関係が一時的に外れます。
-
-   ```
-   python scripts/describe_rpt.py --project "<marts のパス>" --datasources billing --data ../../ja
-   ```
-
-2. データソースのページを開き直し、「編集」→「パブリッシュ」で、同じ名前・同じプロジェクトに上書きします。何も変えずに上書きすると、関係が戻り、説明は残ります。
-   - 1でスクリプトを動かす前から開いていたエディターのタブは使いません。古い版で上書きしてしまいます。
-   - 「パブリッシュ」を押しても反応しない時は、もう一度押します。
-
-### 確かめ方
-
-- 次のコマンドで、作ったデータソースの `described 件数/件数` が揃えば合格です。
-
-  ```
-  python scripts/check_metadata.py --project "<marts のパス>" --layer rpt --data ../../ja
-  ```
-
-- 手順2-2 の合計が、もう一度合うことを確かめます。
+部門の層のデータソースは、ほかのデータソースと同じように Web エディターで開けます。そこで編集し、同じデータソースに上書きでパブリッシュできます。
 
 ---
 
@@ -221,7 +197,7 @@ Tableau Knowledge は、AI エージェントに「何をいつ使うべきか�
 
 セットアップはこれで完了です。ここまで AI は使っていません。
 
-- Tableau だけで確かめる場合: 手順2-2 の合計の表が、そのまま確認になります。
+- Tableau だけで確かめる場合: 手順3の合計の表が、そのまま確認になります。
 - AI エージェントから試す場合: Tableau MCP をつないだ AI エージェントに、[`questions.md`](questions.md) の問いを尋ねます。Tableau MCP のつなぎ方は、使う AI エージェントの説明を参照してください。
 
 作業が終わったら、サインインの記録を消しておきます。記録はリポジトリの外（Windows では `%LOCALAPPDATA%\samplehyperstore`）に保存されています。
@@ -238,8 +214,8 @@ python scripts/tableau_auth.py logout
 |---|---|
 | `publish_raw.py` が `done` ではなく `check these tables: [...]` で終わる | 初回のパブリッシュなら、そのテーブルを `--tables` で指定して実行し直します（例: `--tables orders`）。raw にそのデータソースがすでにできていたら、先に Web の画面で削除します。rpt_ データソースをすでに組んだ後なら、削除しません（作り直すと ID が変わり、rpt_ データソースからそのテーブルが外れます）。`work/raw/report.json` でそのテーブルを見て、[`en/setup/SETUP_FOR_AI.md`](../../en/setup/SETUP_FOR_AI.md) の Step 1「Data sources that already exist」に従います。コマンドには `--data ../../ja` を付けます。 |
 | `check_metadata.py` で `[missing]` が出る | パブリッシュの直後なら、数分おいて実行し直します。プロジェクトのパスの最後の階層（raw や marts）が合っているかも確かめます。 |
-| 合計が期待する値と合わない | 2-1 の2（線の向き）と3（列名の ` (<テーブル名>.csv)`）を見直します。 |
-| 手順3で「パブリッシュ済みデータソースにしか接続されていない」という趣旨のエラーが出る | 手順3の2（上書きでの再パブリッシュ）がまだ済んでいません。 |
+| `compose_rpt.py` が `raw data sources not in ...` で止まる | 生の層がそろっていないか、`--raw-project` のパスが違います。足りないテーブルについて手順1を行うか、パスを直します。 |
+| 合計が期待する値と合わない | 生の層が手順1の確かめ方に合格しているかを見ます。そのうえで、そのデータソースについて手順2を `--overwrite` 付きでやり直します。 |
 
 ## 気をつけること
 
