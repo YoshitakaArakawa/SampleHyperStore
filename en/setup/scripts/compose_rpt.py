@@ -13,7 +13,8 @@ For each rpt_ data source in setup/metadata/rpt_layer.json:
      (REST "Publish Data Source", parentDataSourceUrls, API 3.29 and later).
 
 The raw data sources are only read. A data source that already exists in the rpt_ project is skipped
-unless --overwrite is given; overwriting keeps its id, and the calculated fields keep their names.
+unless --overwrite is given; overwriting keeps its id, and a calculated field keeps its internal name as long as
+its name in the JSON stays the same (the internal name is made from the data source and field names).
 
 Usage (from en/setup):
     python scripts/compose_rpt.py --raw-project "SampleHyperStore/raw" --project "SampleHyperStore/marts" --dry-run
@@ -73,15 +74,37 @@ def calc_name(ds: str, cap: str) -> str:
     return "Calculation_" + str(int(hashlib.sha1(f"{ds}/{cap}".encode("utf-8")).hexdigest(), 16))[:19]
 
 
-def calc_type(formula: str, declared: str | None) -> tuple[str, str, str]:
-    """(datatype, role, type). An aggregate formula is a measure; anything else a string dimension,
-    unless the JSON gives "datatype" (integer, real, date, datetime, boolean or string)."""
-    if AGG_FUNC.search(formula):
-        dt = declared or ("integer" if re.fullmatch(r"\s*COUNTD?\s*\([^()]*\)\s*", formula, re.I) else "real")
-        return dt, "measure", "quantitative"
-    dt = declared or "string"
-    return dt, ("measure" if dt in ("integer", "real") else "dimension"), \
-        ("quantitative" if dt in ("integer", "real") else "nominal")
+DATATYPES = {"integer", "real", "date", "datetime", "boolean", "string"}
+
+
+def is_whole_count(formula: str) -> bool:
+    """True when the whole formula is one COUNT(...) or COUNTD(...) call, nested parentheses allowed."""
+    f = formula.strip()
+    m = re.match(r"COUNTD?\s*\(", f, re.I)
+    if not m:
+        return False
+    depth = 0
+    for i in range(m.end() - 1, len(f)):
+        depth += {"(": 1, ")": -1}.get(f[i], 0)
+        if depth == 0:
+            return i == len(f) - 1
+    return False
+
+
+def calc_type(field: str, formula: str, declared: str | None) -> tuple[str, str, str]:
+    """(datatype, role, type) of a calculated field. A formula with an aggregate (outside a level-of-detail
+    expression) is a measure, typed integer for a whole COUNT/COUNTD and real otherwise. Any other formula
+    needs "datatype" in the JSON: its type cannot be told from the text."""
+    if declared is not None and declared not in DATATYPES:
+        raise SystemExit(f"{field}: datatype {declared!r} is not one of {sorted(DATATYPES)}")
+    lod = formula.strip().startswith("{")
+    if AGG_FUNC.search(formula) and not lod:
+        return declared or ("integer" if is_whole_count(formula) else "real"), "measure", "quantitative"
+    if declared is None:
+        raise SystemExit(f"{field}: the formula has no aggregate, so give \"datatype\" "
+                         f"({', '.join(sorted(DATATYPES))}) in rpt_layer.json")
+    numeric = declared in ("integer", "real")
+    return declared, ("measure" if numeric else "dimension"), ("quantitative" if numeric else "nominal")
 
 
 def check_tree(name: str, spec: dict) -> list[str]:
@@ -189,7 +212,7 @@ def compose(name: str, spec: dict, raws: dict[str, dict], urls: dict[str, str], 
                  f"default-type='quantitative' name='[__tableau_internal_object_id__].[{_esc(obj[t])}]' pivot='key' "
                  "role='measure' type='quantitative' user-datatype='table' visual-totals='Default' />")
     for c in calcs:
-        dt, role, typ = calc_type(c["formula"], c.get("datatype"))
+        dt, role, typ = calc_type(f"{name}: {c['name']}", c["formula"], c.get("datatype"))
         L.append(f"  <column caption='{_esc(c['name'])}' datatype='{dt}' name='[{ref(c['name'])}]' role='{role}' type='{typ}'>")
         L.append(f"    <calculation class='tableau' formula='{_esc(formula(c['formula']))}' />")
         if c.get("description"):
@@ -246,7 +269,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--raw-project", required=True, help='project path that holds the raw data sources, e.g. "SampleHyperStore/raw"')
     ap.add_argument("--project", required=True, help='project path for the rpt_ data sources, e.g. "SampleHyperStore/marts"')
-    ap.add_argument("--datasources", nargs="*", help="short names, e.g. billing shipments (default: all)")
+    ap.add_argument("--datasources", nargs="+", help="short names, e.g. billing shipments (default: all)")
     ap.add_argument("--overwrite", action="store_true", help="replace rpt_ data sources that already exist (ids kept)")
     ap.add_argument("--dry-run", action="store_true", help="download and write the .tds files; do not publish")
     ap.add_argument("--data", help="dataset folder (default: en; the Japanese edition: ../../ja)")

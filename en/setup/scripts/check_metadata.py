@@ -101,7 +101,7 @@ def main():
             described = [c for c in have if (fields[c["name"]].get("description") or "").strip() == c["description"]]
             line = (f"calculated fields {len(have)}/{len(calcs)}, formula match {len(same)}/{len(calcs)}, "
                     f"described {len(described)}/{len(calcs)}")
-            ok &= len(same) == len(calcs)
+            ok &= len(same) == len(calcs) and len(described) == len(calcs) and bool(d.get("description"))
         print(f"[{name}] {line}; data source description {'set' if d.get('description') else 'empty'}")
     print("all present" if ok else "some items are missing (see above)")
     sys.exit(0 if ok else 1)

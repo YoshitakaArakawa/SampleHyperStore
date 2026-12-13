@@ -38,7 +38,7 @@ One request can be several kinds. Do them in the order B → A → C: A moves th
 4. Update the documents in the "A" rows of touchpoints.md: counts, table lists, the ER and join diagrams, `data_dictionary.md`, the showcase page.
 5. Run the [final check](#final-check).
 6. On Tableau, after the user agrees:
-   - Adding: `SETUP_FOR_AI.md` step 1 with `--tables <table>`. Then, for each affected rpt_ data source, `compose_rpt.py --datasources <dept> --overwrite` (step 2) and the checks of step 3.
+   - Adding: `SETUP_FOR_AI.md` step 1 with `--tables <table>`. Then, for each affected rpt_ data source, `compose_rpt.py --datasources <dept> --overwrite` (step 2; see the note on internal names in [C](#c-change-metadata-only)) and the checks of step 3.
    - Removing: recompose the rpt_ data sources that used the table with `compose_rpt.py --overwrite`, then delete the raw data source in the web UI.
    - Either way, recreate the Knowledge graph over the new set of data sources (step 6).
    - Replace the expected totals in `SETUP_FOR_AI.md` and both `setup_manual.md` with the values Tableau returns.
@@ -56,7 +56,7 @@ One request can be several kinds. Do them in the order B → A → C: A moves th
 
 ## C. Change metadata only
 
-1. Edit the English JSON in `en/setup/metadata/`, then the same place in `ja/setup/metadata/`. In `rpt_layer.json`, the order of `parent_tables` decides which duplicated column gets the ` (<table>.csv)` suffix that formulas use. A calculated field without an aggregate in its formula needs `"datatype"` unless it returns a string (see the file's `_note`).
+1. Edit the English JSON in `en/setup/metadata/`, then the same place in `ja/setup/metadata/`. In `rpt_layer.json`, the order of `parent_tables` decides which duplicated column gets the ` (<table>.csv)` suffix that formulas use. A calculated field without an aggregate in its formula needs `"datatype"` (see the file's `_note`); `compose_rpt.py` stops without it.
 2. Update what repeats the metadata:
    - the relationship tables in `SETUP_FOR_AI.md` and both `setup_manual.md`;
    - the counts of calculated fields and Business Preferences;
@@ -65,7 +65,7 @@ One request can be several kinds. Do them in the order B → A → C: A moves th
 3. Run the [final check](#final-check).
 4. On Tableau, after the user agrees:
    - Raw column or data source descriptions, or default aggregations: `publish_raw.py --tables <table> --update` (rewrites the existing data sources in place; their ids stay, so the rpt_ data sources keep working). It also drops a leftover "Number of Records" field; then republish each rpt_ data source that uses the table from the web editor without changes, and the field disappears there too.
-   - rpt_ data sources (relationships, calculated fields, their descriptions, the data source description): `compose_rpt.py --datasources <dept> --overwrite` (`SETUP_FOR_AI.md` step 4). It replaces the data source with what the JSON says, so an edit made only in the web editor is lost.
+   - rpt_ data sources (relationships, calculated fields, their descriptions, the data source description): `compose_rpt.py --datasources <dept> --overwrite` (`SETUP_FOR_AI.md` step 4). It replaces the data source with what the JSON says, so an edit made only in the web editor is lost. The calculated fields get internal names from the data source and field names, not the ones the web editor gave. If workbooks already use an rpt_ data source that was built in the web editor, follow `SETUP_FOR_AI.md` step 4 instead (`describe_rpt.py` and a republish from the web editor). Renaming a calculated field in the JSON also changes its internal name.
    - Business Preferences: change or delete the item in the knowledge graph's web UI; new items as in step 6. Wait about 15 minutes after the last publish.
    - Confirm with `check_metadata.py`.
 
