@@ -39,7 +39,7 @@ The 24 tables are: products, orders, order_lines, shipments, shipment_lines, ret
    | Edition | Folder | `--data` | Status |
    |---|---|---|---|
    | English | `en` | (omit) | raw layer: the first 12 raw data sources tested on a fresh project, the other 12 added to an existing setup. rpt_ layer: all 11 composed by `compose_rpt.py` in a fresh project from those raw data sources and checked against the totals in step 3 (2026-12) |
-   | Japanese | `ja` | `--data ../../ja` | same structure and numbers; this setup path is untested |
+   | Japanese | `ja` | `--data ../../ja` | same structure and numbers; steps 0–3 tested on a fresh project, totals equal to the English ones (2026-12). Step 6 untested |
 
    The Japanese edition has Japanese column names, values, descriptions, calculated-field names and Business Preferences. Data source names stay English. `compose_rpt.py` reads `metadata/rpt_layer.json` from the chosen edition. Tableau Knowledge officially supports English only, so Knowledge results on the Japanese edition may be weaker.
 2. `pip install -r requirements.txt`

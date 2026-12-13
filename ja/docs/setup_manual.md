@@ -2,7 +2,7 @@
 
 AI エージェントや Tableau MCP を使わずに、SampleHyperStore の日本語版を Tableau Cloud に載せる手順です。AI エージェント向けの手順書 [`en/setup/SETUP_FOR_AI.md`](../../en/setup/SETUP_FOR_AI.md) と同じ内容を、人が順に進められる形にしています。
 
-日本語版のセットアップは、まだ通しで検証していません。英語版では、生の層の最初の 12 本を新しいプロジェクトで確かめ、残りの 12 本は既存のセットアップに追加して確かめています。部門の層の 11 本は、英語版で `compose_rpt.py` を使って新しいプロジェクトに作り、合計の値を確かめています（2026年12月）。
+日本語版のセットアップは、手順0〜3を新しいプロジェクトで通しで確かめています。合計の値は英語版と同じでした（2026年12月）。手順4の Tableau Knowledge は、日本語版では確かめていません。
 
 ## 全体の流れ
 
@@ -29,7 +29,7 @@ AI エージェントや Tableau MCP を使わずに、SampleHyperStore の日�
 | 部門の層 | プロジェクト marts にある 11 データソース。スクリプトでは `--layer rpt` |
 | `<親プロジェクト>` | プロジェクトを作る場所。既存のプロジェクトのパスを、最上位から `/` で区切って書く（例: `Sandbox/Team A`） |
 | `<raw のパス>`・`<marts のパス>` | 手順0の最後に表示される2つのパス。そのまま貼る |
-| `--data ../../ja` | 日本語版のデータを使う指定。日本語版では、すべてのスクリプトに付ける。付け忘れると英語版で動く |
+| `--data ../../ja` | 日本語版のデータを使う指定。日本語版では、`publish_raw.py`・`compose_rpt.py`・`check_metadata.py` に付ける。付け忘れると英語版で動く。`create_projects.py` には付けない |
 
 ---
 
@@ -94,7 +94,7 @@ python scripts/publish_raw.py --project "<raw のパス>" --data ../../ja
 ### 確かめ方
 
 - `publish_raw.py` の最後に `done` と出れば成功です。
-- 説明が付いたかを、次のコマンドで確かめます。各データソースで `described 列数/列数` が揃い、最後に `all present` と出れば合格です。
+- 説明が付いたかを、次のコマンドで確かめます。各データソースで `columns 列数/列数` と `described 列数/列数` が揃い、最後に `all present` と出れば合格です。
 
   ```
   python scripts/check_metadata.py --project "<raw のパス>" --layer raw --data ../../ja
@@ -124,7 +124,7 @@ python scripts/publish_raw.py --project "<raw のパス>" --data ../../ja
 
 ### やること
 
-まず `--dry-run` で実行します。このモードは、生の層の定義をダウンロードして部門の層のファイルを `work/compose/` に書くだけで、パブリッシュはしません。エラーが出なければ、`--dry-run` を外して実行します。
+まず `--dry-run` で実行します。このモードは、生の層の定義をダウンロードして部門の層のファイルを `work/compose/` に書くだけで、パブリッシュはしません。ダウンロードのため、手順1の `--dry-run` と違ってサインインします。エラーが出なければ、`--dry-run` を外して実行します。
 
 ```
 python scripts/compose_rpt.py --raw-project "<raw のパス>" --project "<marts のパス>" --data ../../ja --dry-run
@@ -133,19 +133,21 @@ python scripts/compose_rpt.py --raw-project "<raw のパス>" --project "<marts 
 
 1本だけ先に作るときは、`--datasources billing` を付けます。marts にすでにあるデータソースは飛ばします。`--overwrite` を付けると JSON から作り直します。その場合、Web エディターで加えた変更は消えます。
 
+データソースごとに `[publish] <名前>: <ID>` の行が出ます。11本分の `[publish]`（飛ばしたものは `[skip]`）が出て、エラーで止まらなければ成功です。
+
 ---
 
 ## 手順3. 部門の層を確かめる
 
 ### 確かめ方
 
-1. **計算フィールドと説明**: 次のコマンドで、各データソースの `formula match 件数/件数` と `described 件数/件数` が揃い、最後に `all present` と出れば合格です。
+1. **計算フィールドと説明**: 次のコマンドで、各データソースの `calculated fields 件数/件数`・`formula match 件数/件数`・`described 件数/件数` が揃い、最後に `all present` と出れば合格です。
 
    ```
    python scripts/check_metadata.py --project "<marts のパス>" --layer rpt --data ../../ja
    ```
 
-2. **合計の値**: データソースのページから新しいワークブックを開き、下の項目の合計を出します。値は英語版で確かめたものです。日本語版も同じ数値になるはずですが、未検証です。
+2. **合計の値**: データソースのページから新しいワークブックを開き、下の項目の合計を出します。値は英語版と日本語版で同じです。
 
    | データソース | 項目 | 期待する値 |
    |---|---|---:|
@@ -165,7 +167,7 @@ python scripts/compose_rpt.py --raw-project "<raw のパス>" --project "<marts 
 
    marketing のセッション数は、キャンペーンが付いたセッションだけを数えます。そのため web_analytics のセッション数より少なくなります。
 
-3. **ルートが1つか**: products を含む7本（billing、sales_orders、merchandising、shipments、returns_refunds、inventory、procurement）を、商品のカテゴリーで分けます。billing は総売上、inventory は在庫管理SKU日数、procurement は発注数量合計、ほかは数量を使います。すべてのカテゴリーで同じ値が出たら、関係が効いていません。`rpt_layer.json` のキーを確かめ、そのデータソースについて手順2を `--overwrite` 付きでやり直します。
+3. **ルートが1つか**: products を含む7本（billing、sales_orders、merchandising、shipments、returns_refunds、inventory、procurement）を、商品の `カテゴリ` で分けます。billing は総売上、inventory は在庫管理SKU日数、procurement は発注数量合計、ほかは数量を使います。すべてのカテゴリで同じ値が出たら、関係が効いていません。`rpt_layer.json` のキーを確かめ、そのデータソースについて手順2を `--overwrite` 付きでやり直します。
 
 部門の層のデータソースは、ほかのデータソースと同じように Web エディターで開けます。そこで編集し、同じデータソースに上書きでパブリッシュできます。
 
@@ -213,7 +215,7 @@ python scripts/tableau_auth.py logout
 | 症状 | 対処 |
 |---|---|
 | `publish_raw.py` が `done` ではなく `check these tables: [...]` で終わる | 初回のパブリッシュなら、そのテーブルを `--tables` で指定して実行し直します（例: `--tables orders`）。raw にそのデータソースがすでにできていたら、先に Web の画面で削除します。rpt_ データソースをすでに組んだ後なら、削除しません（作り直すと ID が変わり、rpt_ データソースからそのテーブルが外れます）。`work/raw/report.json` でそのテーブルを見て、[`en/setup/SETUP_FOR_AI.md`](../../en/setup/SETUP_FOR_AI.md) の Step 1「Data sources that already exist」に従います。コマンドには `--data ../../ja` を付けます。 |
-| `check_metadata.py` で `[missing]` が出る | パブリッシュの直後なら、数分おいて実行し直します。プロジェクトのパスの最後の階層（raw や marts）が合っているかも確かめます。 |
+| `check_metadata.py` で `[missing]` が出る | パブリッシュの直後なら、数分おいて実行し直します。プロジェクトのパスが親から順に合っているかも確かめます。 |
 | `compose_rpt.py` が `raw data sources not in ...` で止まる | 生の層がそろっていないか、`--raw-project` のパスが違います。足りないテーブルについて手順1を行うか、パスを直します。 |
 | 合計が期待する値と合わない | 生の層が手順1の確かめ方に合格しているかを見ます。そのうえで、そのデータソースについて手順2を `--overwrite` 付きでやり直します。 |
 
