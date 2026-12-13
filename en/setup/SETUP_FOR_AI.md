@@ -11,6 +11,7 @@ Project B (rpt_ layer)     11 published data sources "rpt_samplehyperstore__<dep
                            from raw-layer data sources, with 94 calculated fields
                            and their descriptions                                     <- script
 Tableau Knowledge (opt.)   a graph over the 35 data sources + 32 Business Preferences <- web UI + Tableau MCP
+Sample dashboards (opt.)   3 workbooks, one dashboard each, on the rpt_ data sources  <- script
 ```
 
 The 24 tables are: products, orders, order_lines, shipments, shipment_lines, returns, refunds, invoices, invoice_lines, credit_memos, web_sessions, web_searches, customers, campaigns, campaign_daily, promotions, promotion_products, support_tickets, inventory_daily, suppliers, purchase_orders, purchase_order_lines, receipts, sales_targets. Their CSVs are in `../csv/in_use/`.
@@ -190,6 +191,30 @@ The setup is usable now. Give the user `../docs/questions.md`: all 40 questions 
 5. Knowledge reads field descriptions when a data source is published. Allow about 15 minutes after the last publish before relying on it.
 
 Knowledge is English only. Business Preferences can only be global on this setup (attaching to a field node was refused).
+
+## Step 7. Sample dashboards (optional)
+
+Three workbooks with one dashboard each, built on the rpt_ data sources: Executive Monthly Review, Demand and Digital, and Operations and Customer Experience. Each shows November 2025 and the change from a year earlier. Ask the user which existing project the workbooks go to, for example the project that holds the raw and rpt_ projects.
+
+```
+python scripts/build_dashboards.py --rpt-project "<rpt_ project path>" --project "<workbook project path>" --dry-run
+python scripts/build_dashboards.py --rpt-project "<rpt_ project path>" --project "<workbook project path>"
+```
+
+- The text follows the dataset: English by default, Japanese with `--data ../../ja`.
+- The script downloads the 10 rpt_ data sources it uses (all but procurement) and looks up each field by name. If a data source was changed so that a field is missing, it stops with `no column` or `expected one field named` before publishing.
+- A workbook that already exists in the project is skipped. `--overwrite` replaces it.
+- `--dry-run` writes the .twb files to `work/dashboards/` and publishes nothing.
+
+Check: open each dashboard. The KPI cards read as below in both editions:
+
+| Dashboard | KPI values (change from a year earlier) |
+|---|---|
+| Executive Monthly Review | $417,323 (+10.8%, attainment 90.2%) · $549,387 (+16.6%) · 1,542 (+18.9%) · 55.5% |
+| Demand and Digital | 21,991 (+15.5%) · 5.79% (+0.3pt) · $9,336 (+18.7%) · 79.83 (-3.69) |
+| Operations and Customer Experience | 80.3% (-11.3pt) · 1.5% (-10.9pt) · 361 (+33.7%) · 289 (+26.8%) |
+
+Tested on both editions (2026-12): the English edition on an existing rpt_ project, the Japanese edition on a new project set up with steps 0-2.
 
 ## When you are done
 
