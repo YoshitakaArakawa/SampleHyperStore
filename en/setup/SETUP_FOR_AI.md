@@ -98,10 +98,10 @@ Before writing anything, the script compares every table's columns with `columns
 
 The rpt_ data sources keep reading the old rows until they are published again. Open each rpt_ data source that uses the table in the web editor and publish it over the same data source without changing anything. Its relationships, calculated fields and descriptions stay. The publish dialog lists the rpt_ data source's own calculated fields and descriptions as changes ("overrides"); this is expected. Then run the totals query in step 3.
 
-**The columns changed: `--republish --tables <table>`.** The script publishes the new .hyper over each data source and writes the metadata again. Each rpt_ data source that uses the table needs the web editor afterwards: it either loses the table (queries no longer find the calculated fields that read it) or keeps reading the old rows until it is published again, and then loses the table. Check its descriptions with `check_metadata.py --layer rpt` and run `describe_rpt.py` (step 4) only if they are missing. Then open each one in the web editor and:
+**The columns changed: `--republish --tables <table>`.** The script publishes the new .hyper over each data source and writes the metadata again. Each rpt_ data source that uses the table needs the web editor afterwards: it either loses the table (queries no longer find the calculated fields that read it) or keeps reading the old rows until it is published again, and then loses the table. Check its descriptions with `check_metadata.py --layer rpt` and run `describe_rpt.py --datasources <dept>` only if they are missing (see the script's docstring). Then open each one in the web editor and:
 
 1. Refresh the data source (toolbar) if the table's new columns are missing. After the refresh the table stands apart from the tree.
-2. If the tables stand apart (several base tables), draw every relationship again with the keys in step 3. In our runs a computer-use agent's drag registered only from the table at the top of the canvas; a person draws the rest.
+2. If the tables stand apart (several base tables), draw every relationship again with the keys in step 2. In our runs a computer-use agent's drag registered only from the table at the top of the canvas; a person draws the rest.
 3. In the Scratchpad, every calculated field that reads the table shows "!". Edit each one, replace the whole formula with the one in `metadata/rpt_layer.json`, and wait for "The calculation is valid."
 4. Publish over the same data source. The descriptions are kept.
 
@@ -174,7 +174,7 @@ The 11 queries and split checks spend about 20 of the hourly VizQL Data Service 
 
 - **A change in `metadata/rpt_layer.json`** (a calculated field, a description, a relationship): run `compose_rpt.py --datasources <dept> --overwrite`, then step 3 for that data source.
 - **A change in the web editor:** the data sources open in the web editor and can be edited and published over themselves; their relationships, calculated fields and descriptions stay (confirmed on billing, 2026-12, by adding one calculated field). The next `compose_rpt.py --overwrite` of that data source drops the change unless it is also in the JSON.
-- **An rpt_ data source built in the web editor by an earlier version of these instructions:** its calculated-field descriptions can still be written with `python scripts/describe_rpt.py --project "<rpt_ project path>" --datasources <dept>`, followed by a republish from the web editor without changes (see the script's docstring). Composing it again with `compose_rpt.py --overwrite` also works and needs no web editor.
+- **An rpt_ data source built in the web editor by an earlier version of these instructions:** its calculated-field descriptions can still be written with `python scripts/describe_rpt.py --project "<rpt_ project path>" --datasources <dept>`, followed by a republish from the web editor without changes (see the script's docstring). Composing it again with `compose_rpt.py --overwrite` also works and needs no web editor, but it gives the calculated fields new internal names. If workbooks already use that data source, keep the `describe_rpt.py` path: whether their references survive the rename has not been tested.
 
 ## Step 5. Try it
 

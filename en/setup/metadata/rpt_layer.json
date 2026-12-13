@@ -1,5 +1,5 @@
 {
-  "_note": "rpt_ layer: one data source per department, composed from the raw-layer data sources. Build each as a single tree from \"root\" (exactly one base table), add the calculated fields with the formulas below (field names are display captions; a duplicated column is suffixed with \" (<table>.csv)\" in the order the tables were added), then publish. Values were checked against the CSVs on the reference site.",
+  "_note": "rpt_ layer: one data source per department, composed from the raw-layer data sources. Build each as a single tree from \"root\" (exactly one base table), add the calculated fields with the formulas below (field names are display captions; a duplicated column is suffixed with \" (<table>.csv)\" in the order the tables were added), then publish (scripts/compose_rpt.py does all of this). A calculated field whose formula has no aggregate (SUM, COUNTD, COUNT, AVG, MIN, MAX, MEDIAN, ATTR) becomes a string dimension unless it has \"datatype\": integer, real, date, datetime or boolean. Values were checked against the CSVs on the reference site.",
   "rpt_samplehyperstore__billing": {
     "parent_tables": [
       "invoices",

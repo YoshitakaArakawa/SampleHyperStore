@@ -74,13 +74,44 @@ def calc_name(ds: str, cap: str) -> str:
 
 
 def calc_type(formula: str, declared: str | None) -> tuple[str, str, str]:
-    """(datatype, role, type). An aggregate formula is a measure; anything else a string dimension."""
+    """(datatype, role, type). An aggregate formula is a measure; anything else a string dimension,
+    unless the JSON gives "datatype" (integer, real, date, datetime, boolean or string)."""
     if AGG_FUNC.search(formula):
         dt = declared or ("integer" if re.fullmatch(r"\s*COUNTD?\s*\([^()]*\)\s*", formula, re.I) else "real")
         return dt, "measure", "quantitative"
     dt = declared or "string"
     return dt, ("measure" if dt in ("integer", "real") else "dimension"), \
         ("quantitative" if dt in ("integer", "real") else "nominal")
+
+
+def check_tree(name: str, spec: dict) -> list[str]:
+    """The tables in tree order (root, then parent_tables). Stops unless the relationships make one tree
+    from the root: every other table joined exactly once, from a table already in the tree."""
+    order = [spec["root"]] + [t for t in spec["parent_tables"] if t != spec["root"]]
+    if len(set(order)) != len(order):
+        raise SystemExit(f"{name}: parent_tables lists a table twice")
+    into: dict[str, list[str]] = {t: [] for t in order}
+    for r in spec["relationships"]:
+        bad = [t for t in (r["from"], r["to"]) if t not in into]
+        if bad:
+            raise SystemExit(f"{name}: relationship {r['from']} -> {r['to']} uses {bad}, not in root/parent_tables")
+        if not r.get("keys"):
+            raise SystemExit(f"{name}: relationship {r['from']} -> {r['to']} has no keys")
+        into[r["to"]].append(r["from"])
+    if into[spec["root"]]:
+        raise SystemExit(f"{name}: the root {spec['root']} must not be the target of a relationship")
+    reached, todo = {spec["root"]}, [spec["root"]]
+    while todo:
+        t = todo.pop()
+        for child, parents in into.items():
+            if t in parents and child not in reached:
+                reached.add(child)
+                todo.append(child)
+    for t in order[1:]:
+        if len(into[t]) != 1 or t not in reached:
+            raise SystemExit(f"{name}: {t} must be joined exactly once and reachable from the root {spec['root']} "
+                             f"(joined from {into[t] or 'nothing'})")
+    return order
 
 
 def compose(name: str, spec: dict, raws: dict[str, dict], urls: dict[str, str], root_name: str) -> str:
@@ -107,6 +138,10 @@ def compose(name: str, spec: dict, raws: dict[str, dict], urls: dict[str, str], 
             by_caption[cap] = new
     calcs = spec.get("calculated_fields", [])
     for c in calcs:
+        if c["name"] in by_caption:
+            # the formula's references would point at the calculated field itself
+            raise SystemExit(f"{name}: calculated field {c['name']!r} has the name of a column or of another "
+                             "calculated field; rename it in rpt_layer.json")
         by_caption[c["name"]] = calc_name(name, c["name"])
 
     def ref(cap: str) -> str:
@@ -225,6 +260,8 @@ def main():
     unknown = [s for s in shorts if s not in spec]
     if unknown:
         raise SystemExit(f"not in rpt_layer.json: {unknown}")
+    for short in shorts:  # stop on a JSON mistake before anything is downloaded or published
+        check_tree(PREFIX + short, spec[short])
 
     import tableauserverclient as TSC
     from tableau_auth import signed_in_server
@@ -238,10 +275,10 @@ def main():
         failed = []
         for short in shorts:
             s, name = spec[short], a.prefix + short
-            order = [s["root"]] + [t for t in s["parent_tables"] if t != s["root"]]
+            order = check_tree(name, s)
             missing = [t for t in order if a.name_format.format(table=t) not in in_raw]
             if missing:
-                print(f"[skip] {name}: raw data sources not in {a.raw_project}: {missing}")
+                print(f"[missing] {name}: raw data sources not in {a.raw_project}: {missing}")
                 failed.append(name)
                 continue
             for t in order:

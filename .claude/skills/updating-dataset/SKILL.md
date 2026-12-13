@@ -56,7 +56,7 @@ One request can be several kinds. Do them in the order B → A → C: A moves th
 
 ## C. Change metadata only
 
-1. Edit the English JSON in `en/setup/metadata/`, then the same place in `ja/setup/metadata/`. In `rpt_layer.json`, the order of `parent_tables` decides which duplicated column gets the ` (<table>.csv)` suffix that formulas use.
+1. Edit the English JSON in `en/setup/metadata/`, then the same place in `ja/setup/metadata/`. In `rpt_layer.json`, the order of `parent_tables` decides which duplicated column gets the ` (<table>.csv)` suffix that formulas use. A calculated field without an aggregate in its formula needs `"datatype"` unless it returns a string (see the file's `_note`).
 2. Update what repeats the metadata:
    - the relationship tables in `SETUP_FOR_AI.md` and both `setup_manual.md`;
    - the counts of calculated fields and Business Preferences;

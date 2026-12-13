@@ -132,7 +132,7 @@ python scripts/compose_rpt.py --raw-project "<raw path>" --project "<marts path>
 
 To build one data source first, add `--datasources billing`. A data source that already exists in marts is skipped; `--overwrite` rebuilds it from the JSON, and changes made in the web editor since are lost.
 
-The script prints `[publish] <name>: <id>` for each data source. It succeeded when 11 `[publish]` lines (or `[skip]` for skipped ones) appear and it does not stop with an error.
+The script prints `[publish] <name>: <id>` for each data source. It succeeded when the run ends without an error and without a last line `not composed: [...]`. A data source that already exists shows `[skip]` instead of `[publish]`.
 
 ---
 
@@ -215,7 +215,7 @@ python scripts/tableau_auth.py logout
 |---|---|
 | `publish_raw.py` ends with `check these tables: [...]` instead of `done` | On the first publish: run again with `--tables` for those tables (for example `--tables orders`); if a data source for that table already exists in raw, delete it in the web UI first. When the rpt_ data sources are already built on it, do not delete it (a new data source gets a new id and the rpt_ data sources lose the table): look up the table in `work/raw/report.json` and follow "Data sources that already exist" in step 1 of [`setup/SETUP_FOR_AI.md`](../setup/SETUP_FOR_AI.md). |
 | `check_metadata.py` shows `[missing]` | Right after publishing, wait a few minutes and run it again. Also check the project path, level by level from the top. |
-| `compose_rpt.py` stops with `raw data sources not in ...` | The raw layer is incomplete or `--raw-project` points elsewhere. Run step 1 for the missing tables, or fix the path. |
+| `compose_rpt.py` shows `[missing] ... raw data sources not in ...` and ends with `not composed` | The raw layer is incomplete or `--raw-project` points elsewhere. Run step 1 for the missing tables, or fix the path. |
 | Totals do not match | Check that the raw layer passes the check in step 1, then run step 2 again for that data source with `--overwrite`. |
 
 ## Notes

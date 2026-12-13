@@ -126,7 +126,7 @@ Open this repository in an AI agent that has Tableau MCP connected (for example 
 
 > Read `en/setup/SETUP_FOR_AI.md` and set up SampleHyperStore on my Tableau Cloud site.
 
-The agent asks you before every write to Tableau. Scripts publish both layers, including the relationships and calculated fields of the department data sources; nothing needs the Tableau web editor. You sign in through your browser (OAuth). The `.env` file holds only the server and site name; no token or password goes into a file. See [`SETUP_FOR_AI.md`](setup/SETUP_FOR_AI.md) for the prerequisites.
+The agent asks you before every write to Tableau. Scripts publish both layers, including the relationships and calculated fields of the department data sources; the first setup needs no work in the Tableau web editor. You sign in through your browser (OAuth). The `.env` file holds only the server and site name; no token or password goes into a file. See [`SETUP_FOR_AI.md`](setup/SETUP_FOR_AI.md) for the prerequisites.
 
 ### Set it up by hand
 

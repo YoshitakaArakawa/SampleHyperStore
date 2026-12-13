@@ -133,7 +133,7 @@ python scripts/compose_rpt.py --raw-project "<raw のパス>" --project "<marts 
 
 1本だけ先に作るときは、`--datasources billing` を付けます。marts にすでにあるデータソースは飛ばします。`--overwrite` を付けると JSON から作り直します。その場合、Web エディターで加えた変更は消えます。
 
-データソースごとに `[publish] <名前>: <ID>` の行が出ます。11本分の `[publish]`（飛ばしたものは `[skip]`）が出て、エラーで止まらなければ成功です。
+データソースごとに `[publish] <名前>: <ID>` の行が出ます。エラーで止まらず、最後に `not composed: [...]` の行が出なければ成功です。すでにあって飛ばしたデータソースは、`[publish]` の代わりに `[skip]` と出ます。
 
 ---
 
@@ -167,7 +167,7 @@ python scripts/compose_rpt.py --raw-project "<raw のパス>" --project "<marts 
 
    marketing のセッション数は、キャンペーンが付いたセッションだけを数えます。そのため web_analytics のセッション数より少なくなります。
 
-3. **ルートが1つか**: products を含む7本（billing、sales_orders、merchandising、shipments、returns_refunds、inventory、procurement）を、商品の `カテゴリ` で分けます。billing は総売上、inventory は在庫管理SKU日数、procurement は発注数量合計、ほかは数量を使います。すべてのカテゴリで同じ値が出たら、関係が効いていません。`rpt_layer.json` のキーを確かめ、そのデータソースについて手順2を `--overwrite` 付きでやり直します。
+3. **関係**: products を含む7本（billing、sales_orders、merchandising、shipments、returns_refunds、inventory、procurement）を、商品の `カテゴリ` で分けます。billing は総売上、inventory は在庫管理SKU日数、procurement は発注数量合計、ほかは数量を使います。すべてのカテゴリで同じ値が出たら、関係が効いていません。`rpt_layer.json` のキーを確かめ、そのデータソースについて手順2を `--overwrite` 付きでやり直します。
 
 部門の層のデータソースは、ほかのデータソースと同じように Web エディターで開けます。そこで編集し、同じデータソースに上書きでパブリッシュできます。
 
@@ -216,7 +216,7 @@ python scripts/tableau_auth.py logout
 |---|---|
 | `publish_raw.py` が `done` ではなく `check these tables: [...]` で終わる | 初回のパブリッシュなら、そのテーブルを `--tables` で指定して実行し直します（例: `--tables orders`）。raw にそのデータソースがすでにできていたら、先に Web の画面で削除します。rpt_ データソースをすでに組んだ後なら、削除しません（作り直すと ID が変わり、rpt_ データソースからそのテーブルが外れます）。`work/raw/report.json` でそのテーブルを見て、[`en/setup/SETUP_FOR_AI.md`](../../en/setup/SETUP_FOR_AI.md) の Step 1「Data sources that already exist」に従います。コマンドには `--data ../../ja` を付けます。 |
 | `check_metadata.py` で `[missing]` が出る | パブリッシュの直後なら、数分おいて実行し直します。プロジェクトのパスが親から順に合っているかも確かめます。 |
-| `compose_rpt.py` が `raw data sources not in ...` で止まる | 生の層がそろっていないか、`--raw-project` のパスが違います。足りないテーブルについて手順1を行うか、パスを直します。 |
+| `compose_rpt.py` が `[missing] ... raw data sources not in ...` と出し、最後に `not composed` と出る | 生の層がそろっていないか、`--raw-project` のパスが違います。足りないテーブルについて手順1を行うか、パスを直します。 |
 | 合計が期待する値と合わない | 生の層が手順1の確かめ方に合格しているかを見ます。そのうえで、そのデータソースについて手順2を `--overwrite` 付きでやり直します。 |
 
 ## 気をつけること
